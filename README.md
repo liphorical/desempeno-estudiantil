@@ -178,8 +178,10 @@ Las pruebas se realizan sobre la misma instancia EC2 con 1 y 2 réplicas de Djan
 
 - [x] ADR-001 documentado (decisión arquitectónica + C4 + atributos de calidad)
 - [x] Diagramas de contexto, contenedores y secuencia
-- [ ] Implementación Django (en desarrollo)
-- [ ] Docker Compose y archivos de despliegue
+- [x] Docker Compose y archivos de despliegue
+- [x] Estructura inicial Django (config + app academics con modelos)
+- [ ] Lógica de cálculo de promedios y rutas de fortalecimiento
+- [ ] Endpoints completos (perfil, correcciones, tablero)
 - [ ] Datos de prueba y fixtures
 - [ ] Pruebas de carga en EC2
 
