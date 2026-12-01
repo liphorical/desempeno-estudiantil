@@ -92,24 +92,33 @@ Esto inicia:
 - Django (1 o 2 réplicas)
 - PostgreSQL 15 (con volumen persistente)
 
-### 5. Crear superusuario y datos iniciales (opcional)
+### 5. Migraciones y datos de prueba
 
 ```bash
-docker compose exec web python manage.py createsuperuser
 docker compose exec web python manage.py migrate
-# Si hay fixtures o comandos de carga de datos de prueba:
-# docker compose exec web python manage.py loaddata datos_prueba
+docker compose exec web python manage.py loaddata datos_prueba
+docker compose exec web python manage.py createsuperuser
 ```
+
+> **Nota:** el fixture `datos_prueba` incluye un usuario `admin` (staff) y un estudiante `estudiante1`.  
+> Después de cargar, cambia las contraseñas desde el admin o con `changepassword`.
 
 ### 6. Verificar que funciona
 
 Abre en el navegador:
 
 ```
-http://<IP-PUBLICA-DE-LA-EC2>
+http://<IP-PUBLICA-DE-LA-EC2>/admin/
 ```
 
-Deberías ver la aplicación. Los logs se consultan con:
+Endpoints principales de la API (requieren autenticación):
+
+- `GET /api/perfil/` — Perfil y rutas del estudiante autenticado
+- `GET /api/perfil/?estudiante_id=1` — (solo staff)
+- `PATCH /api/calificaciones/<id>/` — Corregir nota (solo staff, con motivo)
+- `GET /api/tablero/` — Tablero agregado (solo staff)
+
+Los logs se consultan con:
 
 ```bash
 docker compose logs -f
@@ -180,9 +189,9 @@ Las pruebas se realizan sobre la misma instancia EC2 con 1 y 2 réplicas de Djan
 - [x] Diagramas de contexto, contenedores y secuencia
 - [x] Docker Compose y archivos de despliegue
 - [x] Estructura inicial Django (config + app academics con modelos)
-- [ ] Lógica de cálculo de promedios y rutas de fortalecimiento
-- [ ] Endpoints completos (perfil, correcciones, tablero)
-- [ ] Datos de prueba y fixtures
+- [x] Lógica de cálculo de promedios y rutas de fortalecimiento
+- [x] Endpoints completos (perfil, correcciones, tablero)
+- [x] Datos de prueba y fixtures
 - [ ] Pruebas de carga en EC2
 
 ---
