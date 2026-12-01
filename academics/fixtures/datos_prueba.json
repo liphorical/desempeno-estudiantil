@@ -1,0 +1,132 @@
+[
+  {
+    "model": "auth.user",
+    "pk": 1,
+    "fields": {
+      "password": "pbkdf2_sha256$600000$demo$demo", 
+      "last_login": null,
+      "is_superuser": true,
+      "username": "admin",
+      "first_name": "Coordinación",
+      "last_name": "Académica",
+      "email": "coord@udistrital.edu.co",
+      "is_staff": true,
+      "is_active": true,
+      "date_joined": "2026-01-01T00:00:00Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "auth.user",
+    "pk": 2,
+    "fields": {
+      "password": "pbkdf2_sha256$600000$demo$demo",
+      "last_login": null,
+      "is_superuser": false,
+      "username": "estudiante1",
+      "first_name": "Ana",
+      "last_name": "Pérez",
+      "email": "ana@udistrital.edu.co",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2026-01-01T00:00:00Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "academics.facultad",
+    "pk": 1,
+    "fields": {"nombre": "Facultad de Ingeniería"}
+  },
+  {
+    "model": "academics.programa",
+    "pk": 1,
+    "fields": {"nombre": "Ingeniería de Sistemas", "facultad": 1}
+  },
+  {
+    "model": "academics.estudiante",
+    "pk": 1,
+    "fields": {
+      "user": 2,
+      "codigo": "20241001",
+      "programa": 1,
+      "cohorte": "2024-1"
+    }
+  },
+  {
+    "model": "academics.area",
+    "pk": 1,
+    "fields": {"nombre": "Matemáticas"}
+  },
+  {
+    "model": "academics.area",
+    "pk": 2,
+    "fields": {"nombre": "Programación"}
+  },
+  {
+    "model": "academics.asignatura",
+    "pk": 1,
+    "fields": {
+      "nombre": "Cálculo Diferencial",
+      "codigo": "MAT101",
+      "creditos": 4,
+      "area": 1
+    }
+  },
+  {
+    "model": "academics.asignatura",
+    "pk": 2,
+    "fields": {
+      "nombre": "Programación Orientada a Objetos",
+      "codigo": "PROG201",
+      "creditos": 3,
+      "area": 2
+    }
+  },
+  {
+    "model": "academics.periodo",
+    "pk": 1,
+    "fields": {
+      "nombre": "2024-1",
+      "fecha_inicio": "2024-01-15",
+      "fecha_fin": "2024-06-15"
+    }
+  },
+  {
+    "model": "academics.calificacion",
+    "pk": 1,
+    "fields": {
+      "estudiante": 1,
+      "asignatura": 1,
+      "periodo": 1,
+      "nota": "3.5",
+      "estado": "DEFINITIVA",
+      "intento": 1
+    }
+  },
+  {
+    "model": "academics.calificacion",
+    "pk": 2,
+    "fields": {
+      "estudiante": 1,
+      "asignatura": 2,
+      "periodo": 1,
+      "nota": "4.2",
+      "estado": "DEFINITIVA",
+      "intento": 1
+    }
+  },
+  {
+    "model": "academics.versionregla",
+    "pk": 1,
+    "fields": {
+      "umbral_refuerzo": "3.2",
+      "umbral_fortaleza": "4.0",
+      "umbral_nivel2": "2.5",
+      "vigente_desde": "2024-01-01T00:00:00Z",
+      "descripcion": "Reglas iniciales"
+    }
+  }
+]
