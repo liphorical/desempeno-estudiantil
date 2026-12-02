@@ -1,0 +1,1 @@
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"sli:consultas_buenas:ratio_1m"},"value":[1796189137.020,"0.13998396398604224"]}]}}

@@ -1,0 +1,2 @@
+{"promedios_revisados": 878, "promedios_distintos": 0, "calificaciones_corregidas": 1184, "historial_incoherente": 0, "anotaciones_historial": 1568, "correcciones_reportadas": 1568, "tablero": {"estudiantes": 303, "cantidad_notas": 2321}, "fallas": [], "ok": true}
+Comprobación funcional correcta: 878 promedios, 1568 correcciones auditadas.
