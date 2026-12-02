@@ -84,6 +84,19 @@ Recorren las páginas con sesión de Django, como lo hace el navegador.
 | Corrección en la aplicación | `test_coordinacion_corrige_y_el_perfil_cambia`, `test_correccion_invalida` | Matemáticas pasa a 3,67 sin refuerzo; el historial muestra "antes 2,0"; repetir la corrección no duplica el registro |
 | Recomendación anterior | `test_perfil_en_fecha_anterior` | Con una fecha anterior a la corrección vuelve a 3,0; no se permite corregir sobre la vista histórica |
 
+## Pruebas de observabilidad — [`test_observabilidad.py`](../academics/tests/test_observabilidad.py)
+
+| Caso | Qué verifica |
+|---|---|
+| `test_genera_request_id_si_no_llega`, `test_conserva_el_request_id_de_nginx` | Cada respuesta lleva `X-Request-ID`: el de Nginx o uno generado |
+| `test_registro_de_la_solicitud_lleva_request_id_y_datos` | La línea JSON de cada solicitud incluye `request_id`, ruta, estado, duración y usuario |
+| `test_correccion_registrada_sin_valores_de_nota` | Las correcciones se registran sin las notas (dato personal) |
+| `test_metricas_por_ruta_y_clase`, `test_metricas_no_crean_una_serie_por_id` | `/metrics` expone solicitudes y latencia por patrón de ruta, no por id |
+| `test_salud`, `test_salud_con_base_caida` | `/salud/` responde 200, o 503 si la base no responde |
+| `test_api_responde_503_con_request_id`, `test_web_muestra_pagina_503_con_codigo` | Con la base caída: 503 con el código de la solicitud, registro del error y métrica de errores de base de datos |
+
+El fallo controlado con la pila completa (Prometheus, Jaeger y PostgreSQL detenido de verdad) está en [`scripts/fallo_controlado.sh`](../scripts/fallo_controlado.sh), y su evidencia en [observabilidad/resultados](observabilidad/resultados/validacion-local/resumen.md).
+
 ## Pruebas de contrato — [`test_contrato.py`](../academics/tests/test_contrato.py)
 
 El contrato es [`docs/openapi.yaml`](../docs/openapi.yaml), generado desde el código con drf-spectacular.
@@ -107,6 +120,7 @@ El validador revisa tipos, campos obligatorios, nulos, enums, patrones y límite
 | `e3b8b5c` | [informe-e3b8b5c.txt](resultados/informe-e3b8b5c.txt) | 45 de 45 casos OK (PostgreSQL) |
 | `981c85d` | [informe-981c85d.txt](resultados/informe-981c85d.txt) | 57 de 57 casos OK (PostgreSQL), con la interfaz web |
 | `53ba5b8` | [informe-53ba5b8.txt](resultados/informe-53ba5b8.txt) | 61 de 61 casos OK (PostgreSQL, Django 5.2), con el contrato OpenAPI |
+| `0dae046` | [informe-0dae046.txt](resultados/informe-0dae046.txt) | 78 de 78 casos OK (PostgreSQL), con observabilidad y comandos de la prueba de carga |
 
 Para comprobar que las pruebas detectan errores, se introdujeron dos fallos a propósito:
 
