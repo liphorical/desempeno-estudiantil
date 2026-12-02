@@ -19,7 +19,7 @@ Sistema web para el seguimiento del desempeño académico de los estudiantes, c�
 Decisión documentada en [ADR-001](ADR/ADR-001.md):
 
 - **Cálculo dinámico** en cada consulta sobre PostgreSQL (con historial de calificaciones y versiones de reglas).
-- **Stack:** Django 5.2 LTS (Python 3.12) + PostgreSQL 15 + Chart.js 4.4.1 (incluido en `academics/static`, licencia MIT) + Nginx.
+- **Stack:** Django 5.2 LTS (Python 3.13) + PostgreSQL 15 + Chart.js 4.4.1 (incluido en `academics/static`, licencia MIT) + Nginx.
 - **Despliegue:** Docker Compose en una sola instancia EC2 (`t3.small` o `t3.medium`).
 - Atributos priorizados: consistencia inmediata, resiliencia, seguridad e idempotencia.
 
@@ -74,13 +74,13 @@ Contenido mínimo del `.env`:
 POSTGRES_DB=desempeno
 POSTGRES_USER=desempeno_user
 POSTGRES_PASSWORD=cambia_esta_password_segura
-DJANGO_SECRET_KEY=cambia-esta-clave-secreta-larga-y-aleatoria
+DJANGO_SECRET_KEY=<generada con: python3 -c "import secrets; print(secrets.token_urlsafe(50))">
 DJANGO_DEBUG=False
 DJANGO_ALLOWED_HOSTS=*
 DEMO_PASSWORD=cambia_esta_password_demo
 ```
 
-> **Importante:** nunca subas el archivo `.env` al repositorio. Ya está en `.gitignore`.
+> **Importante:** nunca subas el archivo `.env` al repositorio. Ya está en `.gitignore`. Con `DJANGO_DEBUG=False`, Django **no arranca** si `DJANGO_SECRET_KEY` es la del ejemplo o tiene menos de 40 caracteres: con una clave conocida, cualquiera podría falsificar sesiones. En local, para desarrollar, use `DJANGO_DEBUG=True`.
 
 ### 4. Levantar los servicios
 
@@ -208,7 +208,7 @@ docker compose down
 Después de cambiar la API, regenere el archivo:
 
 ```bash
-python manage.py spectacular --file docs/openapi.yaml --validate --fail-on-warn
+DJANGO_DEBUG=True python manage.py spectacular --file docs/openapi.yaml --validate --fail-on-warn
 ```
 
 ---
@@ -221,7 +221,7 @@ El workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) tiene cuatro jo
 |---|---|---|
 | `analisis` | Push a `main` y pull requests | `ruff` (estilo, errores probables y reglas de seguridad) y `pip-audit` (vulnerabilidades conocidas en dependencias) |
 | `pruebas` | Push a `main` y pull requests | `manage.py check`, migraciones al día, contrato OpenAPI al día y las pruebas contra PostgreSQL 15. El informe queda como artefacto `informe-pruebas` |
-| `imagen` | Después de los dos anteriores | Construye la imagen y comprueba que no contiene el `.env`. Desde `main` la publica en `ghcr.io/<dueño>/desempeno-estudiantil:<commit>` y `:latest` |
+| `imagen` | Después de los dos anteriores | Construye la imagen, comprueba que no contiene el `.env`, genera el SBOM (Syft) y la analiza con Grype (falla con vulnerabilidades críticas o altas que tengan corrección). Desde `main` la publica en `ghcr.io/<dueño>/desempeno-estudiantil:<commit>` y `:latest` |
 | `despliegue` | Manual (*Actions › CI › Run workflow*, marcando **desplegar**) | Copia por SSH `docker-compose.yml`, `nginx/`, `observabilidad/` y los scripts a la EC2, y despliega la imagen de ese commit |
 
 El despliegue es manual porque la IP pública de la EC2 cambia en cada sesión de AWS Academy. Se indica en el campo **host** al lanzar el workflow.
@@ -286,13 +286,22 @@ La evidencia queda en `pruebas/observabilidad/resultados/<fecha>-<commit>/resume
 
 ---
 
-## Seguridad y buenas prácticas
+## Seguridad (RA9)
 
-- Las credenciales **nunca** van en el código ni en la imagen Docker.
-- Solo se expone el puerto 80. PostgreSQL no es accesible desde fuera.
-- Cada estudiante solo puede ver su propio expediente (filtro por `request.user`).
-- Todas las correcciones de notas quedan auditadas (usuario + fecha + motivo).
-- En el Sandbox de AWS Academy se usa HTTP. Para producción real se recomienda habilitar HTTPS (certificado + Nginx).
+El modelo de amenazas, la amenaza principal y la prueba de su control, la revisión de consultas parametrizadas y dependencias, y el SBOM están en **[docs/seguridad.md](docs/seguridad.md)**.
+
+- **Amenaza principal:** un estudiante intenta leer el expediente de otro cambiando el id. Todas las consultas pasan por `academics/permisos.py`; un expediente ajeno responde 404 igual que uno inexistente. La cubren 7 pruebas automatizadas, k6 bajo carga y un ataque sobre la app desplegada. Una prueba de mutación confirmó que, si se quita el control, fallan 5 pruebas.
+- **Contenedor:** corre sin root (uid 10001), con el código en solo lectura, sin compilador ni `pip`, y sin `.env`. Usa Python 3.13 sobre Debian 13 (198 MB, sin vulnerabilidades críticas).
+- **Configuración:** no arranca con una clave secreta conocida; cookies `HttpOnly` y `SameSite=Lax`; sesión de 8 horas; CSP, `X-Frame-Options: DENY`, `nosniff` y versión de Nginx oculta.
+- **Red:** solo Nginx (puerto 80) se publica. Prometheus y Jaeger escuchan en `127.0.0.1`, y PostgreSQL solo en la red interna de Docker.
+- **Dependencias:** `pip-audit` y Grype en la CI; SBOM CycloneDX en [docs/sbom/](docs/sbom/sbom-imagen.cdx.json) y en cada construcción.
+- **Riesgos aceptados:** el sandbox usa HTTP (con TLS, `DJANGO_HTTPS=True` activa las protecciones) y no hay límite de intentos de ingreso.
+
+```bash
+./scripts/prueba_seguridad.sh   # ataca la app desplegada (26 comprobaciones, no modifica datos)
+```
+
+La [validación local](pruebas/seguridad/resultados/validacion-local/resumen.md) pasó los 26 controles. Antes encontró dos errores de despliegue, que se corrigieron.
 
 ---
 
@@ -356,8 +365,9 @@ Los resultados quedan en `pruebas/carga/resultados/<fecha>-<commit>/`. Ahí est�
 - [x] CI (pruebas, análisis, imagen y despliegue)
 - [x] Script de la prueba de escalamiento (k6) validado localmente
 - [x] Observabilidad: registros, métricas, trazas, SLO y fallo controlado validado localmente
+- [x] Seguridad: modelo de amenazas, controles probados, contenedor sin root, SBOM y escaneo en la CI
 - [ ] Ejecución oficial de la prueba de escalamiento en EC2 y conclusión en el ADR
-- [ ] Ejecución del fallo controlado en EC2 (evidencia para la sustentación)
+- [ ] Ejecución del fallo controlado y de la prueba de seguridad en EC2 (evidencia para la sustentación)
 
 ---
 

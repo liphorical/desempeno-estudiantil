@@ -1,6 +1,6 @@
 # Plan de pruebas — Desempeño estudiantil (Grupo 2)
 
-Este plan cubre las pruebas unitarias, de integración, de la interfaz web y de contrato. La prueba de escalamiento en AWS Academy se documenta en la sección 7 del [ADR-001](../ADR/ADR-001.md), y sus scripts están en [pruebas/carga/](carga/carga.js) y [scripts/prueba_carga.sh](../scripts/prueba_carga.sh). Los comandos que la preparan y verifican tienen sus propias pruebas en [`test_carga.py`](../academics/tests/test_carga.py).
+Este plan cubre las pruebas unitarias, de integración, de la interfaz web, de observabilidad, de seguridad y de contrato. La prueba de escalamiento en AWS Academy se documenta en la sección 7 del [ADR-001](../ADR/ADR-001.md), y sus scripts están en [pruebas/carga/](carga/carga.js) y [scripts/prueba_carga.sh](../scripts/prueba_carga.sh). Los comandos que la preparan y verifican tienen sus propias pruebas en [`test_carga.py`](../academics/tests/test_carga.py).
 
 ## Cómo ejecutarlas
 
@@ -96,6 +96,21 @@ Recorren las páginas con sesión de Django, como lo hace el navegador.
 | `test_api_responde_503_con_request_id`, `test_web_muestra_pagina_503_con_codigo` | Con la base caída: 503 con el código de la solicitud, registro del error y métrica de errores de base de datos |
 
 El fallo controlado con la pila completa (Prometheus, Jaeger y PostgreSQL detenido de verdad) está en [`scripts/fallo_controlado.sh`](../scripts/fallo_controlado.sh), y su evidencia en [observabilidad/resultados](observabilidad/resultados/validacion-local/resumen.md).
+
+## Pruebas de seguridad — [`test_seguridad.py`](../academics/tests/test_seguridad.py)
+
+Amenazas y controles en [docs/seguridad.md](../docs/seguridad.md).
+
+| Amenaza | Caso | Esperado |
+|---|---|---|
+| A1 Expediente ajeno (principal) | `test_enumeracion_por_la_api`, `test_enumeracion_por_la_web` | Al enumerar todos los ids, solo el propio responde 200; el 404 de un id existente es idéntico al de uno inexistente |
+| A2 Privilegios | `test_estudiante_no_modifica_notas_ni_entra_al_admin` | 403 al corregir; el admin redirige al ingreso |
+| A3 CSRF | `test_formulario_web_sin_token`, `test_api_con_sesion_sin_token` | 403 y la nota no cambia |
+| A4 Inyección SQL | `test_filtro_cohorte_del_tablero`, `test_parametros_numericos_y_de_fecha_rechazan_texto`, `test_motivo_se_guarda_literal` | Sin datos extra; 400 en parámetros numéricos y de fecha; el texto se guarda literal |
+| A5 Fuga de información | `test_cookies_de_sesion_y_csrf_no_accesibles_desde_javascript`, `test_cabeceras_de_django`, `test_error_no_revela_detalles` | Cookies `HttpOnly`/`SameSite=Lax`/8 h, `X-Frame-Options: DENY`, sin trazas en errores |
+| A6 Clave secreta | `test_rechaza_claves_publicas_cortas_o_vacias`, `test_acepta_clave_aleatoria_y_modo_desarrollo` | No arranca en producción con una clave vacía, corta o publicada |
+
+La prueba sobre la aplicación desplegada es [`scripts/prueba_seguridad.sh`](../scripts/prueba_seguridad.sh), con 26 comprobaciones. Para comprobar que A1 está bien cubierta, se quitó a propósito la condición del control y fallaron 5 pruebas en 4 archivos.
 
 ## Pruebas de contrato — [`test_contrato.py`](../academics/tests/test_contrato.py)
 
