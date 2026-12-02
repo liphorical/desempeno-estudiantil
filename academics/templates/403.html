@@ -1,0 +1,9 @@
+{% extends 'academics/base.html' %}
+{% block titulo %}Acceso no permitido{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <h1>Acceso no permitido</h1>
+  <p class="tenue">Tu cuenta no tiene permiso para abrir esta página.</p>
+  <p><a href="{% url 'inicio' %}">Volver al inicio</a></p>
+</section>
+{% endblock %}

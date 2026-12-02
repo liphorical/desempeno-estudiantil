@@ -1,0 +1,133 @@
+{% extends 'academics/base.html' %}
+{% load static %}
+{% block titulo %}Perfil de {{ estudiante.user.get_full_name|default:estudiante.user.username }}{% endblock %}
+{% block contenido %}
+<section class="encabezado">
+  <div>
+    {% if user.is_staff %}<a class="volver" href="{% url 'tablero' %}">← Tablero</a>{% endif %}
+    <h1>{{ estudiante.user.get_full_name|default:estudiante.user.username }}</h1>
+    <p class="tenue">Código {{ estudiante.codigo }} · {{ estudiante.programa.nombre|default:"Sin programa" }}{% if estudiante.programa %} · {{ estudiante.programa.facultad.nombre }}{% endif %} · Cohorte {{ estudiante.cohorte }}</p>
+  </div>
+  <form method="get" class="fecha" aria-label="Consultar el perfil en una fecha">
+    {% if user.is_staff %}<input type="hidden" name="estudiante" value="{{ estudiante.id }}">{% endif %}
+    <label>Ver el perfil al final del día <input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}"></label>
+    <button type="submit" class="secundario">Consultar</button>
+  </form>
+</section>
+
+{% if fecha %}
+<div class="aviso aviso-info">
+  Perfil reconstruido al final del <strong>{{ fecha|date:"DATE_FORMAT" }}</strong>, con las notas vigentes ese día y la versión de reglas {{ perfil.regla_aplicada.id|default:"por defecto" }}.
+  <a href="?{% if user.is_staff %}estudiante={{ estudiante.id }}{% endif %}">Ver el perfil actual</a>
+</div>
+{% endif %}
+
+<section class="resumen">
+  <div class="tarjeta">
+    <h2>Fortalezas</h2>
+    {% for a in perfil.fortalezas %}<span class="etiqueta etiqueta-fortaleza">{{ a }}</span>{% empty %}<p class="tenue">Ninguna área con promedio de {{ perfil.regla_aplicada.umbral_fortaleza|floatformat:1 }} o más.</p>{% endfor %}
+  </div>
+  <div class="tarjeta">
+    <h2>Áreas que requieren refuerzo</h2>
+    {% for a in perfil.areas_con_refuerzo %}<span class="etiqueta etiqueta-refuerzo">{{ a }}</span>{% empty %}<p class="tenue">Ninguna área por debajo de {{ perfil.regla_aplicada.umbral_refuerzo|floatformat:1 }}.</p>{% endfor %}
+  </div>
+  <div class="tarjeta">
+    <h2>Regla aplicada</h2>
+    <p class="tenue">Refuerzo si el promedio es menor que {{ perfil.regla_aplicada.umbral_refuerzo|floatformat:1 }}; nivel 2 si es menor que {{ perfil.regla_aplicada.umbral_nivel2|floatformat:1 }}; fortaleza desde {{ perfil.regla_aplicada.umbral_fortaleza|floatformat:1 }}.</p>
+  </div>
+</section>
+
+<section class="tarjeta">
+  <h2>Promedio por área</h2>
+  <p class="tenue">Ponderado por créditos, solo con notas definitivas y el último intento de cada asignatura.</p>
+  <div class="grafico"><canvas id="grafico-areas" role="img" aria-label="Promedio por área frente a los umbrales"></canvas></div>
+  <div class="desplazable"><table>
+    <thead><tr><th>Área</th><th class="num">Promedio</th><th class="num">Créditos</th><th class="num">Notas</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for a in perfil.areas %}
+      <tr>
+        <td>{{ a.area }}</td>
+        <td class="num">{% if a.promedio is not None %}{{ a.promedio|floatformat:2 }}{% else %}—{% endif %}</td>
+        <td class="num">{{ a.creditos }}</td>
+        <td class="num">{{ a.cantidad_notas }}</td>
+        <td>{% if a.promedio is None %}<span class="etiqueta">Sin datos</span>{% elif a.requiere_refuerzo %}<span class="etiqueta etiqueta-refuerzo">Refuerzo · nivel {{ a.nivel_ruta }}</span>{% elif a.es_fortaleza %}<span class="etiqueta etiqueta-fortaleza">Fortaleza</span>{% else %}<span class="etiqueta">Sin refuerzo</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="tarjeta" id="rutas">
+  <h2>Rutas de fortalecimiento</h2>
+  {% for a in perfil.areas %}{% if a.requiere_refuerzo %}
+  <article class="ruta">
+    <h3>{{ a.area }} <span class="etiqueta etiqueta-refuerzo">Nivel {{ a.nivel_ruta }}</span></h3>
+    <p><strong>Por qué:</strong> {{ a.regla }}</p>
+    <p><strong>Secuencia recomendada:</strong></p>
+    <ol>{% for act in a.actividades %}<li>{{ act }}</li>{% endfor %}</ol>
+    <p><strong>Calificaciones que sustentan la recomendación:</strong></p>
+    <ul class="notas">
+      {% for n in a.notas_usadas %}<li>{{ n.asignatura }} ({{ n.periodo }}): {{ n.nota|floatformat:1 }} con {{ n.creditos }} crédito{{ n.creditos|pluralize }}</li>{% endfor %}
+      {% for n in a.intentos_anteriores %}<li class="tenue">Intento anterior: {{ n.asignatura }} ({{ n.periodo }}, intento {{ n.intento }}): {{ n.nota|floatformat:1 }}; no cuenta para el promedio</li>{% endfor %}
+    </ul>
+  </article>
+  {% endif %}{% endfor %}
+  {% if not perfil.areas_con_refuerzo %}<p class="tenue">Ninguna área requiere refuerzo.</p>{% endif %}
+  {% for a in perfil.areas %}{% if a.observacion %}
+  <div class="aviso aviso-warning"><strong>{{ a.area }}:</strong> {{ a.observacion }}.</div>
+  {% endif %}{% endfor %}
+</section>
+
+<section class="tarjeta">
+  <h2>Desempeño por periodo</h2>
+  <div class="grafico"><canvas id="grafico-periodos" role="img" aria-label="Promedio ponderado por periodo"></canvas></div>
+  <div class="desplazable"><table>
+    <thead><tr><th>Periodo</th><th class="num">Promedio</th><th class="num">Créditos</th><th class="num">Notas definitivas</th><th class="num">Asignaturas cursadas</th></tr></thead>
+    <tbody>
+    {% for p in perfil.periodos %}
+      <tr><td>{{ p.periodo }}</td><td class="num">{% if p.promedio is not None %}{{ p.promedio|floatformat:2 }}{% else %}—{% endif %}</td><td class="num">{{ p.creditos }}</td><td class="num">{{ p.cantidad_notas }}</td><td class="num">{{ p.asignaturas_cursadas }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="tarjeta" id="historial">
+  <h2>Historial académico</h2>
+  {% if fecha %}<p class="tenue">El historial muestra las notas actuales; el resto de la página corresponde a la fecha consultada.</p>{% endif %}
+  <div class="desplazable">
+  <table>
+    <thead><tr><th>Periodo</th><th>Asignatura</th><th>Área</th><th class="num">Créditos</th><th class="num">Intento</th><th>Estado</th><th class="num">Nota</th>{% if puede_corregir %}<th>Corrección</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for c in historial %}
+      <tr>
+        <td>{{ c.periodo.nombre }}</td>
+        <td>{{ c.asignatura.codigo }} · {{ c.asignatura.nombre }}</td>
+        <td>{{ c.asignatura.area.nombre|default:"—" }}</td>
+        <td class="num">{{ c.asignatura.creditos }}</td>
+        <td class="num">{{ c.intento }}</td>
+        <td>{{ c.get_estado_display }}</td>
+        <td class="num">{% if c.nota is not None %}{{ c.nota|floatformat:1 }}{% else %}—{% endif %}
+          {% for h in c.historial.all %}<div class="cambio">antes {{ h.nota_anterior|default_if_none:"—" }} · {{ h.fecha|date:"Y-m-d H:i" }} · {{ h.usuario.username }} · {{ h.motivo }}</div>{% endfor %}
+        </td>
+        {% if puede_corregir %}
+        <td>
+          <form method="post" action="{% url 'corregir' c.id %}" class="correccion">
+            {% csrf_token %}
+            <input name="nota" type="number" step="0.1" min="0" max="5" required aria-label="Nueva nota de {{ c.asignatura.nombre }}" placeholder="Nota">
+            <input name="motivo" required maxlength="500" aria-label="Motivo" placeholder="Motivo">
+            <button type="submit" class="secundario">Corregir</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{{ grafico|json_script:"datos-perfil" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'academics/vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'academics/graficos.js' %}"></script>
+{% endblock %}
