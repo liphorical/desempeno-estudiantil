@@ -1,0 +1,23 @@
+# Secretos y configuración local: nunca dentro de la imagen.
+.env
+.env.*
+!.env.example
+
+# Control de versiones, entornos y artefactos locales.
+.git
+.github
+.venv
+venv
+**/__pycache__
+**/*.pyc
+db.sqlite3
+staticfiles
+media
+*.log
+
+# Documentación, evidencias e imágenes que la aplicación no usa.
+# (docs/ sí se copia: las pruebas de contrato leen docs/openapi.yaml)
+ADR
+img
+pruebas
+*.md

@@ -1,0 +1,8 @@
+
+Operaciones: 3456 (114.8/s)
+p95 consultas: 152.9 ms  (perfil 148.4 ms, tablero 159.1 ms)
+p95 correcciones: 139.5 ms
+Errores: 0.00 %
+Fugas de datos: 0
+Correcciones exitosas: 341
+Umbrales: fugas_de_datos OK · http_req_duration{grupo:consulta} OK · http_req_duration{operacion:correccion} OK · http_req_duration{operacion:perfil} OK · http_req_duration{operacion:tablero} OK · errores OK

@@ -1,0 +1,21 @@
+{% load static %}<!doctype html>
+{# No extiende base.html: esa plantilla consulta al usuario, y con la base caída fallaría. #}
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Servicio no disponible · Desempeño estudiantil</title>
+  <link rel="stylesheet" href="{% static 'academics/estilos.css' %}">
+</head>
+<body>
+  <header class="barra"><span class="marca">Desempeño estudiantil</span></header>
+  <main>
+    <section class="tarjeta">
+      <h1>Servicio no disponible temporalmente</h1>
+      <p class="tenue">{{ detail }}</p>
+      <p class="tenue">Si el problema continúa, informe este código a la coordinación: <code>{{ request_id }}</code></p>
+      <p><a href="">Reintentar</a></p>
+    </section>
+  </main>
+</body>
+</html>

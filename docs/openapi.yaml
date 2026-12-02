@@ -1,0 +1,528 @@
+openapi: 3.0.3
+info:
+  title: API de Desempeño Estudiantil
+  version: 1.0.0
+  description: Perfil académico, rutas de fortalecimiento y tablero de coordinación
+    (Grupo 2). Autenticación HTTP Basic o sesión de Django. Las reglas de negocio
+    están en ADR-001.
+paths:
+  /api/calificaciones/{id}/:
+    patch:
+      operationId: corregir_calificacion
+      description: Corrección de nota con auditoría (solo coordinación).
+      summary: Corregir una nota (queda auditada)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Coordinación
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCorreccionCalificacionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCorreccionCalificacionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCorreccionCalificacionRequest'
+      security:
+      - basicAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calificacion'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: Nota fuera de rango, motivo vacío o la nota ya tiene ese valor.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin credenciales o credenciales inválidas.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: La cuenta no es de coordinación.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Calificación inexistente.
+  /api/perfil/:
+    get:
+      operationId: perfil
+      description: |-
+        Perfil del estudiante autenticado (o de uno específico si es coordinación).
+
+        ?fecha=AAAA-MM-DD reconstruye el perfil al final de ese día (ADR 4.3).
+      summary: Perfil académico y rutas de fortalecimiento
+      parameters:
+      - in: query
+        name: estudiante_id
+        schema:
+          type: integer
+        description: Solo coordinación. Un estudiante que pide un expediente ajeno
+          recibe 404.
+      - in: query
+        name: fecha
+        schema:
+          type: string
+          format: date
+        description: Reconstruye el perfil al final de ese día (ADR 4.3).
+      tags:
+      - Estudiante
+      security:
+      - basicAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Perfil'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: 'Parámetro inválido: {"<campo>": "<mensaje>"}.'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin credenciales o credenciales inválidas.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Expediente inexistente o ajeno.
+  /api/tablero/:
+    get:
+      operationId: tablero
+      description: |-
+        Tablero agregado (solo coordinación).
+
+        Filtros: ?facultad=<id>&programa=<id>&cohorte=<texto>&periodo=<id>
+      summary: Tablero agregado por área con filtros
+      parameters:
+      - in: query
+        name: cohorte
+        schema:
+          type: string
+        description: Por ejemplo 2024-1.
+      - in: query
+        name: facultad
+        schema:
+          type: integer
+      - in: query
+        name: periodo
+        schema:
+          type: integer
+      - in: query
+        name: programa
+        schema:
+          type: integer
+      tags:
+      - Coordinación
+      security:
+      - basicAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tablero'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: 'Parámetro inválido: {"<campo>": "<mensaje>"}.'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin credenciales o credenciales inválidas.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: La cuenta no es de coordinación.
+components:
+  schemas:
+    AreaPerfil:
+      type: object
+      properties:
+        area:
+          type: string
+        promedio:
+          type: number
+          format: double
+          nullable: true
+          description: Sin redondear; null si no hay notas definitivas.
+        promedio_mostrado:
+          type: string
+          nullable: true
+          description: Dos decimales, para mostrar.
+        creditos:
+          type: integer
+        cantidad_notas:
+          type: integer
+        requiere_refuerzo:
+          type: boolean
+        es_fortaleza:
+          type: boolean
+        nivel_ruta:
+          type: integer
+          nullable: true
+          description: 1 o 2 (RN-08); null si no requiere refuerzo.
+        actividades:
+          type: array
+          items:
+            type: string
+          description: Secuencia recomendada.
+        regla:
+          type: string
+          description: Regla aplicada, explicada.
+        notas_usadas:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotaUsada'
+        intentos_anteriores:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotaUsada'
+        observacion:
+          type: string
+          nullable: true
+      required:
+      - actividades
+      - area
+      - cantidad_notas
+      - creditos
+      - es_fortaleza
+      - intentos_anteriores
+      - nivel_ruta
+      - notas_usadas
+      - observacion
+      - promedio
+      - promedio_mostrado
+      - regla
+      - requiere_refuerzo
+    AreaTablero:
+      type: object
+      properties:
+        area:
+          type: string
+        promedio:
+          type: number
+          format: double
+          nullable: true
+        promedio_mostrado:
+          type: string
+          nullable: true
+        estudiantes:
+          type: integer
+        cantidad_notas:
+          type: integer
+      required:
+      - area
+      - cantidad_notas
+      - estudiantes
+      - promedio
+      - promedio_mostrado
+    Calificacion:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        asignatura:
+          type: integer
+        asignatura_nombre:
+          type: string
+          readOnly: true
+        asignatura_codigo:
+          type: string
+          readOnly: true
+        creditos:
+          type: integer
+          readOnly: true
+        periodo:
+          type: integer
+        periodo_nombre:
+          type: string
+          readOnly: true
+        nota:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,1})?$
+          nullable: true
+        estado:
+          $ref: '#/components/schemas/EstadoEnum'
+        intento:
+          type: integer
+          minimum: 1
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - asignatura
+      - asignatura_codigo
+      - asignatura_nombre
+      - creditos
+      - id
+      - intento
+      - periodo
+      - periodo_nombre
+      - updated_at
+    Error:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    EstadoEnum:
+      enum:
+      - DEFINITIVA
+      - RETIRADA
+      - PENDIENTE
+      type: string
+      description: |-
+        * `DEFINITIVA` - Definitiva
+        * `RETIRADA` - Retirada
+        * `PENDIENTE` - Pendiente
+    EstudiantePerfil:
+      type: object
+      properties:
+        id:
+          type: integer
+        codigo:
+          type: string
+        nombre:
+          type: string
+        programa:
+          type: string
+          nullable: true
+        facultad:
+          type: string
+          nullable: true
+        cohorte:
+          type: string
+      required:
+      - codigo
+      - cohorte
+      - facultad
+      - id
+      - nombre
+      - programa
+    FiltrosTablero:
+      type: object
+      properties:
+        facultad:
+          type: integer
+          nullable: true
+        programa:
+          type: integer
+          nullable: true
+        cohorte:
+          type: string
+          nullable: true
+        periodo:
+          type: integer
+          nullable: true
+      required:
+      - cohorte
+      - facultad
+      - periodo
+      - programa
+    NotaUsada:
+      type: object
+      properties:
+        calificacion_id:
+          type: integer
+        asignatura:
+          type: string
+        periodo:
+          type: string
+        nota:
+          type: number
+          format: double
+        creditos:
+          type: integer
+        intento:
+          type: integer
+      required:
+      - asignatura
+      - calificacion_id
+      - creditos
+      - intento
+      - nota
+      - periodo
+    PatchedCorreccionCalificacionRequest:
+      type: object
+      properties:
+        nota:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,1})?$
+        motivo:
+          type: string
+          minLength: 1
+          maxLength: 500
+    Perfil:
+      type: object
+      properties:
+        fecha_consulta:
+          type: string
+          format: date-time
+          nullable: true
+          description: null = estado actual.
+        regla_aplicada:
+          $ref: '#/components/schemas/ReglaAplicada'
+        fortalezas:
+          type: array
+          items:
+            type: string
+        areas_con_refuerzo:
+          type: array
+          items:
+            type: string
+        areas:
+          type: array
+          items:
+            $ref: '#/components/schemas/AreaPerfil'
+        periodos:
+          type: array
+          items:
+            $ref: '#/components/schemas/PeriodoPerfil'
+        historial:
+          type: array
+          items:
+            $ref: '#/components/schemas/Calificacion'
+        estudiante:
+          $ref: '#/components/schemas/EstudiantePerfil'
+      required:
+      - areas
+      - areas_con_refuerzo
+      - estudiante
+      - fecha_consulta
+      - fortalezas
+      - historial
+      - periodos
+      - regla_aplicada
+    PeriodoPerfil:
+      type: object
+      properties:
+        periodo:
+          type: string
+        promedio:
+          type: number
+          format: double
+          nullable: true
+        promedio_mostrado:
+          type: string
+          nullable: true
+        creditos:
+          type: integer
+        cantidad_notas:
+          type: integer
+        asignaturas_cursadas:
+          type: integer
+      required:
+      - asignaturas_cursadas
+      - cantidad_notas
+      - creditos
+      - periodo
+      - promedio
+      - promedio_mostrado
+    ReglaAplicada:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+          description: Versión de reglas usada (null = reglas por defecto).
+        descripcion:
+          type: string
+        umbral_refuerzo:
+          type: number
+          format: double
+        umbral_fortaleza:
+          type: number
+          format: double
+        umbral_nivel2:
+          type: number
+          format: double
+        vigente_desde:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - descripcion
+      - id
+      - umbral_fortaleza
+      - umbral_nivel2
+      - umbral_refuerzo
+      - vigente_desde
+    Tablero:
+      type: object
+      properties:
+        filtros:
+          $ref: '#/components/schemas/FiltrosTablero'
+        totales:
+          $ref: '#/components/schemas/TotalesTablero'
+        areas:
+          type: array
+          items:
+            $ref: '#/components/schemas/AreaTablero'
+      required:
+      - areas
+      - filtros
+      - totales
+    TotalesTablero:
+      type: object
+      properties:
+        estudiantes:
+          type: integer
+        cantidad_notas:
+          type: integer
+      required:
+      - cantidad_notas
+      - estudiantes
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

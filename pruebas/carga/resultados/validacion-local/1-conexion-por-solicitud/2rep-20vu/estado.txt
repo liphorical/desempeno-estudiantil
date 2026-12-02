@@ -1,0 +1,2 @@
+codigo_k6=99
+codigo_verificacion=0

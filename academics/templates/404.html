@@ -1,0 +1,9 @@
+{% extends 'academics/base.html' %}
+{% block titulo %}No encontrado{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <h1>No encontrado</h1>
+  <p class="tenue">La página o el expediente que buscas no existe o no está disponible para tu cuenta.</p>
+  <p><a href="{% url 'inicio' %}">Volver al inicio</a></p>
+</section>
+{% endblock %}

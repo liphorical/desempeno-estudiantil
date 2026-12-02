@@ -1,0 +1,77 @@
+{% extends 'academics/base.html' %}
+{% load static %}
+{% block titulo %}Tablero de coordinación{% endblock %}
+{% block contenido %}
+<section class="encabezado">
+  <div>
+    <h1>Tablero de coordinación</h1>
+    <p class="tenue">Promedio ponderado por créditos con el último intento definitivo de cada asignatura.</p>
+  </div>
+</section>
+
+<form method="get" class="tarjeta filtros" aria-label="Filtros del tablero">
+  <label>Facultad
+    <select name="facultad"><option value="">Todas</option>
+      {% for f in facultades %}<option value="{{ f.id }}" {% if filtros.facultad == f.id %}selected{% endif %}>{{ f.nombre }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Programa
+    <select name="programa"><option value="">Todos</option>
+      {% for p in programas %}<option value="{{ p.id }}" {% if filtros.programa == p.id %}selected{% endif %}>{{ p.nombre }} ({{ p.facultad.nombre }})</option>{% endfor %}
+    </select>
+  </label>
+  <label>Cohorte
+    <select name="cohorte"><option value="">Todas</option>
+      {% for c in cohortes %}<option value="{{ c }}" {% if filtros.cohorte == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Periodo
+    <select name="periodo"><option value="">Todos</option>
+      {% for p in periodos %}<option value="{{ p.id }}" {% if filtros.periodo == p.id %}selected{% endif %}>{{ p.nombre }}</option>{% endfor %}
+    </select>
+  </label>
+  <div class="acciones">
+    <button type="submit">Aplicar</button>
+    {% if hay_filtros %}<a href="{% url 'tablero' %}">Quitar filtros</a>{% endif %}
+  </div>
+</form>
+
+<section class="resumen">
+  <div class="tarjeta cifra"><span class="valor">{{ tablero.totales.estudiantes }}</span><span class="tenue">estudiante{{ tablero.totales.estudiantes|pluralize }} con notas en el grupo filtrado</span></div>
+  <div class="tarjeta cifra"><span class="valor">{{ tablero.totales.cantidad_notas }}</span><span class="tenue">calificaci{{ tablero.totales.cantidad_notas|pluralize:"ón,ones" }} definitiva{{ tablero.totales.cantidad_notas|pluralize }} usada{{ tablero.totales.cantidad_notas|pluralize }}</span></div>
+</section>
+
+<section class="tarjeta">
+  <h2>Promedio por área</h2>
+  <div class="grafico"><canvas id="grafico-tablero" role="img" aria-label="Promedio por área del grupo filtrado"></canvas></div>
+  <div class="desplazable"><table>
+    <thead><tr><th>Área</th><th class="num">Promedio</th><th class="num">Estudiantes</th><th class="num">Calificaciones</th></tr></thead>
+    <tbody>
+    {% for a in tablero.areas %}
+      <tr><td>{{ a.area }}</td><td class="num">{% if a.promedio is not None %}{{ a.promedio|floatformat:2 }}{% else %}Sin datos{% endif %}</td><td class="num">{{ a.estudiantes }}</td><td class="num">{{ a.cantidad_notas }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="tarjeta">
+  <h2>Estudiantes</h2>
+  <div class="desplazable">
+  <table>
+    <thead><tr><th>Código</th><th>Nombre</th><th>Programa</th><th>Facultad</th><th>Cohorte</th><th></th></tr></thead>
+    <tbody>
+    {% for e in estudiantes %}
+      <tr><td>{{ e.codigo }}</td><td>{{ e.user.get_full_name|default:e.user.username }}</td><td>{{ e.programa.nombre|default:"—" }}</td><td>{{ e.programa.facultad.nombre|default:"—" }}</td><td>{{ e.cohorte }}</td><td><a href="{% url 'perfil' %}?estudiante={{ e.id }}">Ver perfil</a></td></tr>
+    {% empty %}
+      <tr><td colspan="6" class="tenue">Ningún estudiante coincide con los filtros.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{{ grafico|json_script:"datos-tablero" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'academics/vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'academics/graficos.js' %}"></script>
+{% endblock %}

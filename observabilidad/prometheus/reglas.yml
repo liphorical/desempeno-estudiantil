@@ -1,0 +1,49 @@
+# Indicador de servicio (SLI) y meta (SLO) — RA8.
+#
+# SLI: proporción de consultas (perfil y tablero, en la API y en la web) respondidas
+#      sin error 5xx y en 300 ms o menos.
+# SLO: 99 % en ventanas de 5 minutos.
+#
+# Las alertas se ven en Prometheus (Status › Rules / Alerts); en el sandbox no se
+# usa Alertmanager para no agregar otro servicio.
+groups:
+  - name: slo-consultas
+    rules:
+      - record: sli:consultas_buenas:ratio_1m
+        expr: |
+          sum(rate(app_duracion_segundos_bucket{ruta=~"api/perfil/|api/tablero/|perfil/|tablero/", clase!="5xx", le="0.3"}[1m]))
+          /
+          sum(rate(app_duracion_segundos_count{ruta=~"api/perfil/|api/tablero/|perfil/|tablero/"}[1m]))
+      - record: sli:consultas_buenas:ratio_5m
+        expr: |
+          sum(rate(app_duracion_segundos_bucket{ruta=~"api/perfil/|api/tablero/|perfil/|tablero/", clase!="5xx", le="0.3"}[5m]))
+          /
+          sum(rate(app_duracion_segundos_count{ruta=~"api/perfil/|api/tablero/|perfil/|tablero/"}[5m]))
+      - record: app:errores_5xx:ratio_1m
+        expr: |
+          sum(rate(app_solicitudes_total{estado=~"5.."}[1m])) / sum(rate(app_solicitudes_total[1m]))
+
+      - alert: SLOConsultasIncumplido
+        expr: sli:consultas_buenas:ratio_5m < 0.99
+        for: 1m
+        labels: {severidad: alta}
+        annotations:
+          resumen: "Menos del 99 % de las consultas fueron buenas en los últimos 5 minutos ({{ $value | humanizePercentage }})"
+      - alert: ConsumoRapidoDelPresupuesto
+        # Con 1 minuto se detecta un fallo fuerte (p. ej. la base caída) sin esperar la ventana completa.
+        expr: sli:consultas_buenas:ratio_1m < 0.90
+        for: 30s
+        labels: {severidad: critica}
+        annotations:
+          resumen: "Menos del 90 % de las consultas fueron buenas en el último minuto ({{ $value | humanizePercentage }})"
+      - alert: BaseDeDatosNoDisponible
+        expr: sum(increase(app_errores_base_datos_total[1m])) > 0
+        labels: {severidad: critica}
+        annotations:
+          resumen: "Solicitudes fallando por la base de datos ({{ $value }} en el último minuto)"
+      - alert: ReplicaSinRespuesta
+        expr: up{job="django"} == 0
+        for: 30s
+        labels: {severidad: alta}
+        annotations:
+          resumen: "La réplica {{ $labels.instance }} no responde a Prometheus"

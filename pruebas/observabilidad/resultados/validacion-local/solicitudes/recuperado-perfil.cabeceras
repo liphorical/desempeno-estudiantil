@@ -1,0 +1,15 @@
+HTTP/1.1 200 OK
+Server: nginx/1.25.5
+Date: Wed, 02 Dec 2026 02:49:09 GMT
+Content-Type: application/json
+Content-Length: 3511
+Connection: keep-alive
+Vary: Accept, Cookie
+Allow: OPTIONS, GET
+X-Frame-Options: DENY
+X-Request-ID: 40fe855ae41deb2642b55fe1bebb5a5b
+X-Trace-ID: 16b2b2fc53524de58abefceca0d29a01
+X-Content-Type-Options: nosniff
+Referrer-Policy: same-origin
+Cross-Origin-Opener-Policy: same-origin
+

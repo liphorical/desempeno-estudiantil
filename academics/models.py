@@ -1,6 +1,7 @@
-from django.db import models
 from django.contrib.auth.models import User
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+
 
 class Facultad(models.Model):
     nombre = models.CharField(max_length=200)
@@ -50,7 +51,9 @@ class Calificacion(models.Model):
     estudiante = models.ForeignKey(Estudiante, on_delete=models.CASCADE, related_name='calificaciones')
     asignatura = models.ForeignKey(Asignatura, on_delete=models.CASCADE)
     periodo = models.ForeignKey(Periodo, on_delete=models.CASCADE)
-    nota = models.DecimalField(max_digits=3, decimal_places=1, validators=[MinValueValidator(0), MaxValueValidator(5)])
+    # Nula para asignaturas PENDIENTE o RETIRADA (RN-03, RN-04).
+    nota = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True,
+                               validators=[MinValueValidator(0), MaxValueValidator(5)])
     estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, default='DEFINITIVA')
     intento = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -64,7 +67,9 @@ class Calificacion(models.Model):
 
 class HistorialCalificacion(models.Model):
     calificacion = models.ForeignKey(Calificacion, on_delete=models.CASCADE, related_name='historial')
-    nota_anterior = models.DecimalField(max_digits=3, decimal_places=1)
+    nota_anterior = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
+    # Estado antes de la corrección; permite reconstruir el perfil en una fecha pasada (ADR 4.3).
+    estado_anterior = models.CharField(max_length=20, blank=True, default='')
     nota_nueva = models.DecimalField(max_digits=3, decimal_places=1)
     motivo = models.TextField()
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)

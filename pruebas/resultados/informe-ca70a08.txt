@@ -1,0 +1,145 @@
+Proyecto:  Desempeño estudiantil (Grupo 2)
+Versión:   ca70a08 (docs: modelo de amenazas y seguridad (RA9) en docs/seguridad.md, ADR y README)
+Fecha:     2026-12-01T22:25:18-05:00
+Base:      PostgreSQL (docker compose, servicio db)
+Comando:   python manage.py test academics -v 2
+----------------------------------------------------------------------
+ Network desempeno-prueba_default  Creating
+ Network desempeno-prueba_default  Created
+ Volume "desempeno-prueba_static_volume"  Creating
+ Volume "desempeno-prueba_static_volume"  Created
+ Volume "desempeno-prueba_postgres_data"  Creating
+ Volume "desempeno-prueba_postgres_data"  Created
+ Container desempeno-prueba-db-1  Creating
+ Container desempeno-prueba-db-1  Created
+ Container desempeno-prueba-db-1  Starting
+ Container desempeno-prueba-db-1  Started
+Found 91 test(s).
+Creating test database for alias 'default' ('test_desempeno')...
+Operations to perform:
+  Synchronize unmigrated apps: drf_spectacular, drf_spectacular_sidecar, messages, rest_framework, staticfiles
+  Apply all migrations: academics, admin, auth, contenttypes, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying academics.0001_initial... OK
+  Applying academics.0002_estado_anterior_historial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+test_correcciones_cuadran_con_el_historial (academics.tests.test_carga.VerificarConsistenciaTests.test_correcciones_cuadran_con_el_historial) ... ok
+test_datos_iniciales_consistentes (academics.tests.test_carga.VerificarConsistenciaTests.test_datos_iniciales_consistentes) ... ok
+test_detecta_nota_distinta_de_su_ultima_correccion (academics.tests.test_carga.VerificarConsistenciaTests.test_detecta_nota_distinta_de_su_ultima_correccion) ... ok
+test_docs_openapi_coincide_con_el_codigo (academics.tests.test_contrato.ContratoPublicadoTests.test_docs_openapi_coincide_con_el_codigo) ... ok
+test_el_contrato_declara_las_tres_operaciones (academics.tests.test_contrato.ContratoPublicadoTests.test_el_contrato_declara_las_tres_operaciones) ... ok
+test_correccion (academics.tests.test_contrato.RespuestasCumplenContratoTests.test_correccion) ... ok
+test_errores_declarados (academics.tests.test_contrato.RespuestasCumplenContratoTests.test_errores_declarados) ... ok
+test_perfil_de_cada_estudiante (academics.tests.test_contrato.RespuestasCumplenContratoTests.test_perfil_de_cada_estudiante) ... ok
+test_perfil_en_fecha_y_de_coordinacion (academics.tests.test_contrato.RespuestasCumplenContratoTests.test_perfil_en_fecha_y_de_coordinacion) ... ok
+test_tablero_con_y_sin_filtros (academics.tests.test_contrato.RespuestasCumplenContratoTests.test_tablero_con_y_sin_filtros) ... ok
+test_detecta_campo_faltante_extra_y_tipo (academics.tests.test_contrato.ValidadorTests.test_detecta_campo_faltante_extra_y_tipo) ... ok
+test_recargar_datos_deja_el_mismo_resultado (academics.tests.test_integracion.CargaRepetibleTests.test_recargar_datos_deja_el_mismo_resultado) ... ok
+test_correccion_de_nota_pendiente_y_reconstruccion (academics.tests.test_integracion.CorreccionTests.test_correccion_de_nota_pendiente_y_reconstruccion) ... ok
+test_correccion_se_refleja_de_inmediato_en_perfil_y_tablero (academics.tests.test_integracion.CorreccionTests.test_correccion_se_refleja_de_inmediato_en_perfil_y_tablero) ... ok
+test_estudiante_no_puede_corregir (academics.tests.test_integracion.CorreccionTests.test_estudiante_no_puede_corregir) ... ok
+test_nota_fuera_de_rango (academics.tests.test_integracion.CorreccionTests.test_nota_fuera_de_rango) ... ok
+test_recupera_la_recomendacion_anterior_a_la_correccion (academics.tests.test_integracion.CorreccionTests.test_recupera_la_recomendacion_anterior_a_la_correccion) ... ok
+test_reenviar_la_misma_correccion_no_duplica_historial (academics.tests.test_integracion.CorreccionTests.test_reenviar_la_misma_correccion_no_duplica_historial) ... ok
+test_area_sin_notas_definitivas_deja_constancia (academics.tests.test_integracion.PerfilFichaTests.test_area_sin_notas_definitivas_deja_constancia) ... ok
+test_desempeno_por_periodo (academics.tests.test_integracion.PerfilFichaTests.test_desempeno_por_periodo) ... ok
+test_perfil_destaca_programacion_y_explica_ruta_de_matematicas (academics.tests.test_integracion.PerfilFichaTests.test_perfil_destaca_programacion_y_explica_ruta_de_matematicas) ... ok
+test_repeticion_cuenta_el_ultimo_intento_y_muestra_el_anterior (academics.tests.test_integracion.PerfilFichaTests.test_repeticion_cuenta_el_ultimo_intento_y_muestra_el_anterior) ... ok
+test_ruta_nivel_2 (academics.tests.test_integracion.PerfilFichaTests.test_ruta_nivel_2) ... ok
+test_coordinacion_puede_ver_cualquier_expediente (academics.tests.test_integracion.PermisosTests.test_coordinacion_puede_ver_cualquier_expediente) ... ok
+test_estudiante_no_accede_al_tablero (academics.tests.test_integracion.PermisosTests.test_estudiante_no_accede_al_tablero) ... ok
+test_estudiante_no_ve_expediente_ajeno (academics.tests.test_integracion.PermisosTests.test_estudiante_no_ve_expediente_ajeno) ... ok
+test_estudiante_ve_solo_lo_propio (academics.tests.test_integracion.PermisosTests.test_estudiante_ve_solo_lo_propio) ... ok
+test_sin_credenciales_o_clave_incorrecta_responde_401 (academics.tests.test_integracion.PermisosTests.test_sin_credenciales_o_clave_incorrecta_responde_401) ... ok
+test_filtro_cohorte_y_periodo (academics.tests.test_integracion.TableroTests.test_filtro_cohorte_y_periodo) ... ok
+test_filtro_facultad (academics.tests.test_integracion.TableroTests.test_filtro_facultad) ... ok
+test_filtro_invalido (academics.tests.test_integracion.TableroTests.test_filtro_invalido) ... ok
+test_filtro_programa (academics.tests.test_integracion.TableroTests.test_filtro_programa) ... ok
+test_filtro_sin_resultados (academics.tests.test_integracion.TableroTests.test_filtro_sin_resultados) ... ok
+test_sin_filtros (academics.tests.test_integracion.TableroTests.test_sin_filtros) ... ok
+test_api_responde_503_con_request_id (academics.tests.test_observabilidad.BaseCaidaTests.test_api_responde_503_con_request_id) ... ok
+test_web_muestra_pagina_503_con_codigo (academics.tests.test_observabilidad.BaseCaidaTests.test_web_muestra_pagina_503_con_codigo) ... ok
+test_metricas_no_crean_una_serie_por_id (academics.tests.test_observabilidad.MetricasYSaludTests.test_metricas_no_crean_una_serie_por_id) ... ok
+test_metricas_por_ruta_y_clase (academics.tests.test_observabilidad.MetricasYSaludTests.test_metricas_por_ruta_y_clase) ... ok
+test_salud (academics.tests.test_observabilidad.MetricasYSaludTests.test_salud) ... ok
+test_salud_con_base_caida (academics.tests.test_observabilidad.MetricasYSaludTests.test_salud_con_base_caida) ... ok
+test_conserva_el_request_id_de_nginx (academics.tests.test_observabilidad.RequestIdTests.test_conserva_el_request_id_de_nginx) ... ok
+test_correccion_registrada_sin_valores_de_nota (academics.tests.test_observabilidad.RequestIdTests.test_correccion_registrada_sin_valores_de_nota) ... ok
+test_genera_request_id_si_no_llega (academics.tests.test_observabilidad.RequestIdTests.test_genera_request_id_si_no_llega) ... ok
+test_registro_de_la_solicitud_lleva_request_id_y_datos (academics.tests.test_observabilidad.RequestIdTests.test_registro_de_la_solicitud_lleva_request_id_y_datos) ... {"fecha": "2026-12-01T22:25:31-0500", "nivel": "INFO", "logger": "academics.solicitudes", "mensaje": "solicitud", "request_id": "rid-prueba", "trace_id": "-", "metodo": "GET", "ruta": "api/perfil/", "path": "/api/perfil/", "estado": 200, "duracion_ms": 10.6, "usuario": "estudiante1"}
+ok
+test_enumeracion_por_la_api (academics.tests.test_seguridad.AccesoAExpedientesAjenosTests.test_enumeracion_por_la_api) ... ok
+test_enumeracion_por_la_web (academics.tests.test_seguridad.AccesoAExpedientesAjenosTests.test_enumeracion_por_la_web) ... ok
+test_estudiante_no_modifica_notas_ni_entra_al_admin (academics.tests.test_seguridad.AccesoAExpedientesAjenosTests.test_estudiante_no_modifica_notas_ni_entra_al_admin) ... ok
+test_api_con_sesion_sin_token (academics.tests.test_seguridad.CSRFTests.test_api_con_sesion_sin_token) ... ok
+test_formulario_web_sin_token (academics.tests.test_seguridad.CSRFTests.test_formulario_web_sin_token) ... {"fecha": "2026-12-01T22:25:31-0500", "nivel": "WARNING", "logger": "django.security.csrf", "mensaje": "Forbidden (CSRF cookie not set.): /calificaciones/1/corregir/", "request_id": "61b6c73784a243b088a31e7398836908", "trace_id": "-", "status_code": 403, "request": "<WSGIRequest: POST '/calificaciones/1/corregir/'>"}
+ok
+test_cabeceras_de_django (academics.tests.test_seguridad.CookiesYCabecerasTests.test_cabeceras_de_django) ... ok
+test_cookies_de_sesion_y_csrf_no_accesibles_desde_javascript (academics.tests.test_seguridad.CookiesYCabecerasTests.test_cookies_de_sesion_y_csrf_no_accesibles_desde_javascript) ... ok
+test_error_no_revela_detalles (academics.tests.test_seguridad.CookiesYCabecerasTests.test_error_no_revela_detalles) ... ok
+test_filtro_cohorte_del_tablero (academics.tests.test_seguridad.InyeccionSQLTests.test_filtro_cohorte_del_tablero) ... ok
+test_motivo_se_guarda_literal (academics.tests.test_seguridad.InyeccionSQLTests.test_motivo_se_guarda_literal) ... ok
+test_parametros_numericos_y_de_fecha_rechazan_texto (academics.tests.test_seguridad.InyeccionSQLTests.test_parametros_numericos_y_de_fecha_rechazan_texto) ... ok
+test_cerrar_sesion (academics.tests.test_web.InterfazWebTests.test_cerrar_sesion) ... ok
+test_coordinacion_corrige_y_el_perfil_cambia (academics.tests.test_web.InterfazWebTests.test_coordinacion_corrige_y_el_perfil_cambia) ... ok
+test_correccion_invalida (academics.tests.test_web.InterfazWebTests.test_correccion_invalida) ... ok
+test_estudiante_no_abre_expediente_ajeno_ni_tablero (academics.tests.test_web.InterfazWebTests.test_estudiante_no_abre_expediente_ajeno_ni_tablero) ... ok
+test_estudiante_no_puede_corregir (academics.tests.test_web.InterfazWebTests.test_estudiante_no_puede_corregir) ... ok
+test_formulario_de_ingreso (academics.tests.test_web.InterfazWebTests.test_formulario_de_ingreso) ... ok
+test_inicio_redirige_segun_rol (academics.tests.test_web.InterfazWebTests.test_inicio_redirige_segun_rol) ... ok
+test_perfil_en_fecha_anterior (academics.tests.test_web.InterfazWebTests.test_perfil_en_fecha_anterior) ... ok
+test_perfil_muestra_el_caso_de_la_ficha (academics.tests.test_web.InterfazWebTests.test_perfil_muestra_el_caso_de_la_ficha) ... ok
+test_sin_sesion_redirige_al_ingreso (academics.tests.test_web.InterfazWebTests.test_sin_sesion_redirige_al_ingreso) ... ok
+test_tablero_filtra_por_facultad_y_programa (academics.tests.test_web.InterfazWebTests.test_tablero_filtra_por_facultad_y_programa) ... ok
+test_tablero_ignora_filtros_invalidos (academics.tests.test_web.InterfazWebTests.test_tablero_ignora_filtros_invalidos) ... ok
+test_exige_confirmacion (academics.tests.test_carga.PrepararCargaTests.test_exige_confirmacion) ... ok
+test_genera_cuentas_que_pueden_ingresar (academics.tests.test_carga.PrepararCargaTests.test_genera_cuentas_que_pueden_ingresar) ... ok
+test_misma_semilla_mismos_datos (academics.tests.test_carga.PrepararCargaTests.test_misma_semilla_mismos_datos) ... ok
+test_linea_json_con_campos_extra (academics.tests.test_observabilidad.FormatoJSONTests.test_linea_json_con_campos_extra) ... ok
+test_formato (academics.tests.test_reglas.FormatoTests.test_formato) ... ok
+test_caso_ficha_matematicas (academics.tests.test_reglas.PromedioPonderadoTests.test_caso_ficha_matematicas) ... ok
+test_caso_ficha_programacion (academics.tests.test_reglas.PromedioPonderadoTests.test_caso_ficha_programacion) ... ok
+test_correccion_del_adr (academics.tests.test_reglas.PromedioPonderadoTests.test_correccion_del_adr) ... ok
+test_sin_notas_devuelve_none (academics.tests.test_reglas.PromedioPonderadoTests.test_sin_notas_devuelve_none) ... ok
+test_una_sola_nota (academics.tests.test_reglas.PromedioPonderadoTests.test_una_sola_nota) ... ok
+test_area_sin_notas_deja_constancia (academics.tests.test_reglas.ReglaRefuerzoTests.test_area_sin_notas_deja_constancia) ... ok
+test_promedio_4_0_es_fortaleza (academics.tests.test_reglas.ReglaRefuerzoTests.test_promedio_4_0_es_fortaleza) ... ok
+test_promedio_4_2_es_fortaleza (academics.tests.test_reglas.ReglaRefuerzoTests.test_promedio_4_2_es_fortaleza) ... ok
+test_promedio_igual_a_2_5_es_nivel_1 (academics.tests.test_reglas.ReglaRefuerzoTests.test_promedio_igual_a_2_5_es_nivel_1) ... ok
+test_promedio_igual_a_3_2_no_requiere_refuerzo (academics.tests.test_reglas.ReglaRefuerzoTests.test_promedio_igual_a_3_2_no_requiere_refuerzo) ... ok
+test_promedio_inferior_a_3_2_requiere_refuerzo_nivel_1 (academics.tests.test_reglas.ReglaRefuerzoTests.test_promedio_inferior_a_3_2_requiere_refuerzo_nivel_1) ... ok
+test_promedio_menor_a_2_5_es_nivel_2 (academics.tests.test_reglas.ReglaRefuerzoTests.test_promedio_menor_a_2_5_es_nivel_2) ... ok
+test_promedio_superior_a_3_2_no_requiere_refuerzo (academics.tests.test_reglas.ReglaRefuerzoTests.test_promedio_superior_a_3_2_no_requiere_refuerzo) ... ok
+test_redondeo_no_afecta_la_comparacion (academics.tests.test_reglas.ReglaRefuerzoTests.test_redondeo_no_afecta_la_comparacion) ... ok
+test_cuenta_solo_el_ultimo_intento (academics.tests.test_reglas.UltimoIntentoTests.test_cuenta_solo_el_ultimo_intento) ... ok
+test_excluye_retiros_y_pendientes (academics.tests.test_reglas.UltimoIntentoTests.test_excluye_retiros_y_pendientes) ... ok
+test_intento_pendiente_no_reemplaza_al_definitivo (academics.tests.test_reglas.UltimoIntentoTests.test_intento_pendiente_no_reemplaza_al_definitivo) ... ok
+test_acepta_clave_aleatoria_y_modo_desarrollo (academics.tests.test_seguridad.ClaveSecretaTests.test_acepta_clave_aleatoria_y_modo_desarrollo) ... ok
+test_rechaza_claves_publicas_cortas_o_vacias (academics.tests.test_seguridad.ClaveSecretaTests.test_rechaza_claves_publicas_cortas_o_vacias) ... ok
+
+----------------------------------------------------------------------
+Ran 91 tests in 9.035s
+
+OK
+Destroying test database for alias 'default' ('test_desempeno')...

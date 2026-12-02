@@ -1,0 +1,16 @@
+{% extends 'academics/base.html' %}
+{% block titulo %}Ingresar{% endblock %}
+{% block contenido %}
+<section class="tarjeta ingreso">
+  <h1>Ingresar</h1>
+  <p class="tenue">Estudiantes: consulten su historial y rutas de fortalecimiento. Coordinación: tablero por facultad, programa, cohorte y periodo.</p>
+  {% if form.errors %}<div class="aviso aviso-error">Usuario o contraseña incorrectos.</div>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <label>Usuario <input name="username" autocomplete="username" required autofocus value="{{ form.username.value|default:'' }}"></label>
+    <label>Contraseña <input type="password" name="password" autocomplete="current-password" required></label>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Ingresar</button>
+  </form>
+</section>
+{% endblock %}

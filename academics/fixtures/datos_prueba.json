@@ -3,16 +3,16 @@
     "model": "auth.user",
     "pk": 1,
     "fields": {
-      "password": "pbkdf2_sha256$600000$demo$demo", 
+      "password": "!",
       "last_login": null,
       "is_superuser": true,
-      "username": "admin",
+      "username": "coordinacion",
       "first_name": "Coordinación",
       "last_name": "Académica",
-      "email": "coord@udistrital.edu.co",
+      "email": "coordinacion@ejemplo.edu.co",
       "is_staff": true,
       "is_active": true,
-      "date_joined": "2026-01-01T00:00:00Z",
+      "date_joined": "2024-01-15T00:00:00Z",
       "groups": [],
       "user_permissions": []
     }
@@ -21,16 +21,52 @@
     "model": "auth.user",
     "pk": 2,
     "fields": {
-      "password": "pbkdf2_sha256$600000$demo$demo",
+      "password": "!",
       "last_login": null,
       "is_superuser": false,
       "username": "estudiante1",
       "first_name": "Ana",
       "last_name": "Pérez",
-      "email": "ana@udistrital.edu.co",
+      "email": "estudiante1@ejemplo.edu.co",
       "is_staff": false,
       "is_active": true,
-      "date_joined": "2026-01-01T00:00:00Z",
+      "date_joined": "2024-01-15T00:00:00Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "auth.user",
+    "pk": 3,
+    "fields": {
+      "password": "!",
+      "last_login": null,
+      "is_superuser": false,
+      "username": "estudiante2",
+      "first_name": "Bruno",
+      "last_name": "Gómez",
+      "email": "estudiante2@ejemplo.edu.co",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2024-01-15T00:00:00Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "auth.user",
+    "pk": 4,
+    "fields": {
+      "password": "!",
+      "last_login": null,
+      "is_superuser": false,
+      "username": "estudiante3",
+      "first_name": "Camila",
+      "last_name": "Rojas",
+      "email": "estudiante3@ejemplo.edu.co",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2024-01-15T00:00:00Z",
       "groups": [],
       "user_permissions": []
     }
@@ -38,12 +74,40 @@
   {
     "model": "academics.facultad",
     "pk": 1,
-    "fields": {"nombre": "Facultad de Ingeniería"}
+    "fields": {
+      "nombre": "Facultad de Ingeniería"
+    }
+  },
+  {
+    "model": "academics.facultad",
+    "pk": 2,
+    "fields": {
+      "nombre": "Facultad de Ciencias y Educación"
+    }
   },
   {
     "model": "academics.programa",
     "pk": 1,
-    "fields": {"nombre": "Ingeniería de Sistemas", "facultad": 1}
+    "fields": {
+      "nombre": "Ingeniería de Sistemas",
+      "facultad": 1
+    }
+  },
+  {
+    "model": "academics.programa",
+    "pk": 2,
+    "fields": {
+      "nombre": "Ingeniería Industrial",
+      "facultad": 1
+    }
+  },
+  {
+    "model": "academics.programa",
+    "pk": 3,
+    "fields": {
+      "nombre": "Licenciatura en Matemáticas",
+      "facultad": 2
+    }
   },
   {
     "model": "academics.estudiante",
@@ -56,14 +120,45 @@
     }
   },
   {
+    "model": "academics.estudiante",
+    "pk": 2,
+    "fields": {
+      "user": 3,
+      "codigo": "20241002",
+      "programa": 3,
+      "cohorte": "2024-1"
+    }
+  },
+  {
+    "model": "academics.estudiante",
+    "pk": 3,
+    "fields": {
+      "user": 4,
+      "codigo": "20242003",
+      "programa": 2,
+      "cohorte": "2024-2"
+    }
+  },
+  {
     "model": "academics.area",
     "pk": 1,
-    "fields": {"nombre": "Matemáticas"}
+    "fields": {
+      "nombre": "Matemáticas"
+    }
   },
   {
     "model": "academics.area",
     "pk": 2,
-    "fields": {"nombre": "Programación"}
+    "fields": {
+      "nombre": "Programación"
+    }
+  },
+  {
+    "model": "academics.area",
+    "pk": 3,
+    "fields": {
+      "nombre": "Humanidades"
+    }
   },
   {
     "model": "academics.asignatura",
@@ -79,10 +174,40 @@
     "model": "academics.asignatura",
     "pk": 2,
     "fields": {
-      "nombre": "Programación Orientada a Objetos",
-      "codigo": "PROG201",
+      "nombre": "Álgebra Lineal",
+      "codigo": "MAT102",
+      "creditos": 2,
+      "area": 1
+    }
+  },
+  {
+    "model": "academics.asignatura",
+    "pk": 3,
+    "fields": {
+      "nombre": "Programación Básica",
+      "codigo": "PROG101",
       "creditos": 3,
       "area": 2
+    }
+  },
+  {
+    "model": "academics.asignatura",
+    "pk": 4,
+    "fields": {
+      "nombre": "Programación Orientada a Objetos",
+      "codigo": "PROG201",
+      "creditos": 2,
+      "area": 2
+    }
+  },
+  {
+    "model": "academics.asignatura",
+    "pk": 5,
+    "fields": {
+      "nombre": "Comunicación Oral y Escrita",
+      "codigo": "HUM101",
+      "creditos": 2,
+      "area": 3
     }
   },
   {
@@ -90,8 +215,17 @@
     "pk": 1,
     "fields": {
       "nombre": "2024-1",
-      "fecha_inicio": "2024-01-15",
-      "fecha_fin": "2024-06-15"
+      "fecha_inicio": "2024-01-22",
+      "fecha_fin": "2024-06-07"
+    }
+  },
+  {
+    "model": "academics.periodo",
+    "pk": 2,
+    "fields": {
+      "nombre": "2024-2",
+      "fecha_inicio": "2024-07-29",
+      "fecha_fin": "2024-11-29"
     }
   },
   {
@@ -99,11 +233,13 @@
     "pk": 1,
     "fields": {
       "estudiante": 1,
-      "asignatura": 1,
+      "asignatura": 2,
       "periodo": 1,
-      "nota": "3.5",
+      "nota": "2.0",
       "estado": "DEFINITIVA",
-      "intento": 1
+      "intento": 1,
+      "created_at": "2024-06-07T17:00:00Z",
+      "updated_at": "2024-06-07T17:00:00Z"
     }
   },
   {
@@ -111,11 +247,139 @@
     "pk": 2,
     "fields": {
       "estudiante": 1,
-      "asignatura": 2,
+      "asignatura": 3,
       "periodo": 1,
-      "nota": "4.2",
+      "nota": "4.0",
       "estado": "DEFINITIVA",
-      "intento": 1
+      "intento": 1,
+      "created_at": "2024-06-07T17:00:00Z",
+      "updated_at": "2024-06-07T17:00:00Z"
+    }
+  },
+  {
+    "model": "academics.calificacion",
+    "pk": 3,
+    "fields": {
+      "estudiante": 1,
+      "asignatura": 1,
+      "periodo": 2,
+      "nota": "3.5",
+      "estado": "DEFINITIVA",
+      "intento": 1,
+      "created_at": "2024-11-29T17:00:00Z",
+      "updated_at": "2024-11-29T17:00:00Z"
+    }
+  },
+  {
+    "model": "academics.calificacion",
+    "pk": 4,
+    "fields": {
+      "estudiante": 1,
+      "asignatura": 4,
+      "periodo": 2,
+      "nota": "4.5",
+      "estado": "DEFINITIVA",
+      "intento": 1,
+      "created_at": "2024-11-29T17:00:00Z",
+      "updated_at": "2024-11-29T17:00:00Z"
+    }
+  },
+  {
+    "model": "academics.calificacion",
+    "pk": 5,
+    "fields": {
+      "estudiante": 1,
+      "asignatura": 5,
+      "periodo": 2,
+      "nota": null,
+      "estado": "PENDIENTE",
+      "intento": 1,
+      "created_at": "2024-11-29T17:00:00Z",
+      "updated_at": "2024-11-29T17:00:00Z"
+    }
+  },
+  {
+    "model": "academics.calificacion",
+    "pk": 6,
+    "fields": {
+      "estudiante": 2,
+      "asignatura": 1,
+      "periodo": 1,
+      "nota": "2.5",
+      "estado": "DEFINITIVA",
+      "intento": 1,
+      "created_at": "2024-06-07T17:00:00Z",
+      "updated_at": "2024-06-07T17:00:00Z"
+    }
+  },
+  {
+    "model": "academics.calificacion",
+    "pk": 7,
+    "fields": {
+      "estudiante": 2,
+      "asignatura": 1,
+      "periodo": 2,
+      "nota": "3.8",
+      "estado": "DEFINITIVA",
+      "intento": 2,
+      "created_at": "2024-11-29T17:00:00Z",
+      "updated_at": "2024-11-29T17:00:00Z"
+    }
+  },
+  {
+    "model": "academics.calificacion",
+    "pk": 8,
+    "fields": {
+      "estudiante": 2,
+      "asignatura": 3,
+      "periodo": 1,
+      "nota": "3.0",
+      "estado": "DEFINITIVA",
+      "intento": 1,
+      "created_at": "2024-06-07T17:00:00Z",
+      "updated_at": "2024-06-07T17:00:00Z"
+    }
+  },
+  {
+    "model": "academics.calificacion",
+    "pk": 9,
+    "fields": {
+      "estudiante": 2,
+      "asignatura": 2,
+      "periodo": 2,
+      "nota": null,
+      "estado": "RETIRADA",
+      "intento": 1,
+      "created_at": "2024-11-29T17:00:00Z",
+      "updated_at": "2024-11-29T17:00:00Z"
+    }
+  },
+  {
+    "model": "academics.calificacion",
+    "pk": 10,
+    "fields": {
+      "estudiante": 3,
+      "asignatura": 1,
+      "periodo": 2,
+      "nota": "4.6",
+      "estado": "DEFINITIVA",
+      "intento": 1,
+      "created_at": "2024-11-29T17:00:00Z",
+      "updated_at": "2024-11-29T17:00:00Z"
+    }
+  },
+  {
+    "model": "academics.calificacion",
+    "pk": 11,
+    "fields": {
+      "estudiante": 3,
+      "asignatura": 3,
+      "periodo": 2,
+      "nota": "2.2",
+      "estado": "DEFINITIVA",
+      "intento": 1,
+      "created_at": "2024-11-29T17:00:00Z",
+      "updated_at": "2024-11-29T17:00:00Z"
     }
   },
   {
@@ -126,7 +390,7 @@
       "umbral_fortaleza": "4.0",
       "umbral_nivel2": "2.5",
       "vigente_desde": "2024-01-01T00:00:00Z",
-      "descripcion": "Reglas iniciales"
+      "descripcion": "Reglas iniciales (umbral de refuerzo 3,2)"
     }
   }
 ]

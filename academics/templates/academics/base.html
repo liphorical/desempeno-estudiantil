@@ -1,0 +1,26 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Inicio{% endblock %} · Desempeño estudiantil</title>
+  <link rel="stylesheet" href="{% static 'academics/estilos.css' %}">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="{% url 'inicio' %}">Desempeño estudiantil</a>
+    {% if user.is_authenticated %}
+    <nav>
+      {% if user.is_staff %}<a href="{% url 'tablero' %}">Tablero</a>{% else %}<a href="{% url 'perfil' %}">Mi perfil</a>{% endif %}
+      <span class="usuario">{{ user.get_full_name|default:user.username }}{% if user.is_staff %} · Coordinación{% endif %}</span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="enlace">Salir</button></form>
+    </nav>
+    {% endif %}
+  </header>
+  <main>
+    {% for m in messages %}<div class="aviso aviso-{{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
+    {% block contenido %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
