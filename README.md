@@ -119,12 +119,22 @@ Abre en el navegador:
 http://<IP-PUBLICA-DE-LA-EC2>/admin/
 ```
 
-Endpoints principales de la API (requieren autenticación):
+Endpoints principales de la API (requieren autenticación; sin credenciales responden 401):
 
-- `GET /api/perfil/` — Perfil y rutas del estudiante autenticado
-- `GET /api/perfil/?estudiante_id=1` — (solo staff)
-- `PATCH /api/calificaciones/<id>/` — Corregir nota (solo staff, con motivo)
-- `GET /api/tablero/` — Tablero agregado (solo staff)
+| Método y ruta | Quién | Qué hace |
+|---|---|---|
+| `GET /api/perfil/` | Estudiante | Perfil propio: promedio por área y por periodo, fortalezas, rutas con la regla aplicada e historial |
+| `GET /api/perfil/?fecha=AAAA-MM-DD` | Estudiante / coordinación | Perfil reconstruido al final de ese día (recomendación anterior a una corrección) |
+| `GET /api/perfil/?estudiante_id=<id>` | Coordinación | Perfil de cualquier estudiante (un estudiante recibe 404 si pide uno ajeno) |
+| `PATCH /api/calificaciones/<id>/` | Coordinación | Corrige una nota: `{"nota": "4.0", "motivo": "..."}`. Queda auditada |
+| `GET /api/tablero/?facultad=<id>&programa=<id>&cohorte=<texto>&periodo=<id>` | Coordinación | Promedio ponderado por área, con estudiantes y notas que lo sustentan; todos los filtros son opcionales |
+
+Ejemplo:
+
+```bash
+curl -u estudiante1:$DEMO_PASSWORD http://localhost/api/perfil/
+curl -u coordinacion:$DEMO_PASSWORD "http://localhost/api/tablero/?facultad=1"
+```
 
 Los logs se consultan con:
 
@@ -184,6 +194,22 @@ docker compose down
 
 ---
 
+## Pruebas automatizadas
+
+Plan, datos de entrada y resultados esperados: [pruebas/PLAN_DE_PRUEBAS.md](pruebas/PLAN_DE_PRUEBAS.md).
+
+```bash
+# Informe de evidencia contra PostgreSQL (guarda pruebas/resultados/informe-<commit>.txt)
+./scripts/ejecutar_pruebas.sh
+
+# Ejecución rápida local, sin Docker
+DB_ENGINE=sqlite python manage.py test academics
+```
+
+Incluye 45 casos: unitarios (reglas de promedio y umbral), de integración (caso de la ficha, corrección de nota, permisos y filtros del tablero) y de contrato (forma de las respuestas y códigos de error).
+
+---
+
 ## Pruebas de carga (sección 7 del ADR)
 
 El ADR incluye un plan de verificación con SLO de **p95 < 300 ms** y 0 % de errores de autorización.  
@@ -201,6 +227,11 @@ Las pruebas se realizan sobre la misma instancia EC2 con 1 y 2 réplicas de Djan
 - [x] Endpoints completos (perfil, correcciones, tablero)
 - [x] Datos de prueba y fixtures (caso de la ficha, dos facultades y dos periodos)
 - [x] Migraciones de la base de datos
+- [x] Tablero con filtros (facultad, programa, cohorte, periodo) y consulta del perfil por fecha
+- [x] Pruebas unitarias, de integración y de contrato
+- [ ] Interfaz web (plantillas Django + Chart.js)
+- [ ] Contrato OpenAPI publicado
+- [ ] CI (pruebas, análisis, imagen y despliegue)
 - [ ] Pruebas de carga en EC2
 
 ---
