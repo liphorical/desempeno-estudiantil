@@ -1,0 +1,207 @@
+# Integración y despliegue continuos (RA7).
+#
+#   analisis  ─┐
+#              ├─> imagen ──> despliegue (manual, a la EC2 del sandbox)
+#   pruebas   ─┘
+#
+# - push a main y pull requests: análisis, pruebas e imagen (se publica solo desde main).
+# - Despliegue: Actions › CI › Run workflow, marcando "desplegar" e indicando la IP
+#   pública de la EC2 (cambia en cada sesión de AWS Academy).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      desplegar:
+        description: Desplegar en la EC2 del sandbox después de construir la imagen
+        type: boolean
+        default: false
+      host:
+        description: IP pública o DNS de la EC2 (cambia en cada sesión del laboratorio)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  analisis:
+    name: Análisis de código y dependencias
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Ruff (estilo, errores probables y reglas de seguridad)
+        run: ruff check . --output-format=github
+      - name: Vulnerabilidades conocidas en dependencias
+        run: pip-audit -r requirements.txt
+
+  pruebas:
+    name: Pruebas unitarias, de integración, web y de contrato
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: desempeno
+          POSTGRES_USER: desempeno_user
+          POSTGRES_PASSWORD: solo-para-ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U desempeno_user -d desempeno"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Valores desechables de CI; no son secretos de ningún entorno real.
+      POSTGRES_DB: desempeno
+      POSTGRES_USER: desempeno_user
+      POSTGRES_PASSWORD: solo-para-ci
+      DB_HOST: localhost
+      DJANGO_SECRET_KEY: clave-solo-para-ci-no-usar-en-produccion
+      DJANGO_DEBUG: "False"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
+      - name: Configuración de Django
+        run: python manage.py check
+      - name: Migraciones al día con los modelos
+        run: python manage.py makemigrations --check --dry-run
+      - name: Contrato OpenAPI al día (docs/openapi.yaml)
+        run: |
+          python manage.py spectacular --file docs/openapi.yaml --validate --fail-on-warn
+          git diff --exit-code docs/openapi.yaml
+      - name: Pruebas contra PostgreSQL
+        run: |
+          mkdir -p pruebas/resultados
+          informe="pruebas/resultados/informe-ci-${GITHUB_SHA::7}.txt"
+          {
+            echo "Versión: ${GITHUB_SHA::7} · Ejecución CI ${GITHUB_RUN_ID} · $(date -Iseconds)"
+            echo "Base: PostgreSQL 15 (servicio de GitHub Actions)"
+            echo "----------------------------------------------------------------------"
+            python manage.py test academics -v 2 2>&1
+          } | tee "$informe"
+      - name: Guardar informe de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-pruebas
+          path: pruebas/resultados/informe-ci-*.txt
+
+  imagen:
+    name: Imagen Docker
+    needs: [analisis, pruebas]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      imagen: ${{ steps.nombre.outputs.imagen }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nombre de la imagen (GHCR exige minúsculas)
+        id: nombre
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/desempeno-estudiantil"
+          echo "repo=${repo}" >> "$GITHUB_OUTPUT"
+          echo "imagen=${repo}:${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - name: Ingresar a GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Construir (y publicar fuera de los pull requests)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ${{ steps.nombre.outputs.imagen }}
+            ${{ github.ref == 'refs/heads/main' && format('{0}:latest', steps.nombre.outputs.repo) || '' }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: La imagen no incluye secretos (.dockerignore)
+        run: |
+          # Simula un .env local con un valor reconocible y comprueba que no entra en la imagen.
+          echo "POSTGRES_PASSWORD=valor-que-no-debe-estar-en-la-imagen" > .env
+          docker buildx build --load -t prueba-imagen . >/dev/null
+          rm .env
+          if docker run --rm --entrypoint sh prueba-imagen -c \
+              'test -e /app/.env || grep -rqs valor-que-no-debe-estar-en-la-imagen /app'; then
+            echo "::error::La imagen contiene el .env o su contenido"; exit 1
+          fi
+          echo "La imagen no contiene .env"
+
+  despliegue:
+    name: Despliegue en EC2 (AWS Academy)
+    needs: imagen
+    if: github.event_name == 'workflow_dispatch' && inputs.desplegar
+    runs-on: ubuntu-latest
+    environment: aws-academy
+    permissions:
+      contents: read
+      packages: read
+    env:
+      EC2_HOST: ${{ inputs.host || vars.EC2_HOST }}
+      EC2_USER: ${{ vars.EC2_USER || 'ubuntu' }}
+      DIRECTORIO: ${{ vars.EC2_DIRECTORIO || 'desempeno-estudiantil' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar datos de conexión
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          if [ -z "$EC2_HOST" ]; then echo "::error::Indique la IP de la EC2 (input host o variable EC2_HOST)"; exit 1; fi
+          if [ -z "$SSH_KEY" ]; then echo "::error::Falta el secreto EC2_SSH_KEY"; exit 1; fi
+      - name: Configurar SSH
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/ec2
+          chmod 600 ~/.ssh/ec2
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Copiar archivos de despliegue
+        run: |
+          ssh -i ~/.ssh/ec2 "$EC2_USER@$EC2_HOST" "mkdir -p $DIRECTORIO/nginx $DIRECTORIO/scripts"
+          scp -i ~/.ssh/ec2 docker-compose.yml .env.example "$EC2_USER@$EC2_HOST:$DIRECTORIO/"
+          scp -i ~/.ssh/ec2 nginx/nginx.conf "$EC2_USER@$EC2_HOST:$DIRECTORIO/nginx/"
+          scp -i ~/.ssh/ec2 scripts/desplegar.sh "$EC2_USER@$EC2_HOST:$DIRECTORIO/scripts/"
+      - name: Desplegar
+        env:
+          WEB_IMAGE: ${{ needs.imagen.outputs.imagen }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # El token viaja por la entrada estándar, no en la línea de comandos remota.
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/ec2 "$EC2_USER@$EC2_HOST" \
+            "WEB_IMAGE='$WEB_IMAGE' GHCR_USER='$GHCR_USER' bash $DIRECTORIO/scripts/desplegar.sh"
+      - name: Comprobar desde fuera de la instancia
+        run: curl -fsS -o /dev/null -w "HTTP %{http_code}\n" "http://$EC2_HOST/cuentas/ingresar/"
+      - name: Limpiar llave
+        if: always()
+        run: rm -f ~/.ssh/ec2
