@@ -15,6 +15,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'drf_spectacular',
+    'drf_spectacular_sidecar',
     'academics',
 ]
 
@@ -93,4 +95,18 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+# Contrato OpenAPI (docs/openapi.yaml). Swagger UI se sirve desde static (sidecar), sin CDN.
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'API de Desempeño Estudiantil',
+    'DESCRIPTION': ('Perfil académico, rutas de fortalecimiento y tablero de coordinación (Grupo 2). '
+                    'Autenticación HTTP Basic o sesión de Django. Las reglas de negocio están en ADR-001.'),
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'SERVE_PERMISSIONS': ['rest_framework.permissions.AllowAny'],
+    'SWAGGER_UI_DIST': 'SIDECAR',
+    'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
+    'COMPONENT_SPLIT_REQUEST': True,
 }
