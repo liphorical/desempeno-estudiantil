@@ -136,6 +136,7 @@ El validador revisa tipos, campos obligatorios, nulos, enums, patrones y límite
 | `981c85d` | [informe-981c85d.txt](resultados/informe-981c85d.txt) | 57 de 57 casos OK (PostgreSQL), con la interfaz web |
 | `53ba5b8` | [informe-53ba5b8.txt](resultados/informe-53ba5b8.txt) | 61 de 61 casos OK (PostgreSQL, Django 5.2), con el contrato OpenAPI |
 | `0dae046` | [informe-0dae046.txt](resultados/informe-0dae046.txt) | 78 de 78 casos OK (PostgreSQL), con observabilidad y comandos de la prueba de carga |
+| `ca70a08` | [informe-ca70a08.txt](resultados/informe-ca70a08.txt) | 91 de 91 casos OK (PostgreSQL, Python 3.13, imagen sin root), con pruebas de seguridad |
 
 Para comprobar que las pruebas detectan errores, se introdujeron dos fallos a propósito:
 
