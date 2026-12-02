@@ -4,6 +4,9 @@ from .models import Calificacion, Estudiante
 
 
 class CalificacionSerializer(serializers.ModelSerializer):
+    # Declarado explícitamente: el límite automático de PositiveIntegerField depende
+    # del motor (SQLite vs PostgreSQL) y haría que el contrato OpenAPI variara.
+    intento = serializers.IntegerField(min_value=1)
     asignatura_nombre = serializers.CharField(source='asignatura.nombre', read_only=True)
     asignatura_codigo = serializers.CharField(source='asignatura.codigo', read_only=True)
     creditos = serializers.IntegerField(source='asignatura.creditos', read_only=True)

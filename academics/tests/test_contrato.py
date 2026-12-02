@@ -100,9 +100,11 @@ class ContratoPublicadoTests(ApiConDatosDePrueba):
 class RespuestasCumplenContratoTests(ApiConDatosDePrueba):
     @classmethod
     def setUpClass(cls):
-        super().setUpClass()
+        # Se lee antes de abrir la transacción de la clase: si el archivo falta,
+        # falla esta clase sin dejar la conexión en mal estado para las demás.
         cls.contrato = cargar_contrato()
         cls.validador = Validador(cls.contrato)
+        super().setUpClass()
 
     def assertCumple(self, respuesta, ruta, metodo):
         codigo = str(respuesta.status_code)

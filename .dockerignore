@@ -15,9 +15,9 @@ staticfiles
 media
 *.log
 
-# Documentación, pruebas de evidencia e imágenes que la aplicación no usa.
+# Documentación, evidencias e imágenes que la aplicación no usa.
+# (docs/ sí se copia: las pruebas de contrato leen docs/openapi.yaml)
 ADR
 img
 pruebas
-docs
 *.md

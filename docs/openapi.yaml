@@ -288,9 +288,7 @@ components:
           $ref: '#/components/schemas/EstadoEnum'
         intento:
           type: integer
-          maximum: 9223372036854775807
-          minimum: 0
-          format: int64
+          minimum: 1
         updated_at:
           type: string
           format: date-time
@@ -301,6 +299,7 @@ components:
       - asignatura_nombre
       - creditos
       - id
+      - intento
       - periodo
       - periodo_nombre
       - updated_at
