@@ -17,11 +17,12 @@ services:
   web:
     build: .
     restart: unless-stopped
+    # settings.py lee POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD y DJANGO_*;
+    # se inyectan desde .env para que web use las mismas credenciales que db.
+    env_file: .env
     environment:
-      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
-      - DJANGO_DEBUG=${DJANGO_DEBUG}
-      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS}
-      - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - DB_HOST=db
+      - DB_PORT=5432
     depends_on:
       db:
         condition: service_healthy
