@@ -34,6 +34,7 @@ class Command(BaseCommand):
                 user.set_password(password)
                 user.save(update_fields=["password"])
 
-        self.stdout.write(self.style.SUCCESS(
-            f"Datos de prueba cargados. Usuarios: {', '.join(USUARIOS_DEMO)}"
-        ))
+        if options["verbosity"] > 0:
+            self.stdout.write(self.style.SUCCESS(
+                f"Datos de prueba cargados. Usuarios: {', '.join(USUARIOS_DEMO)}"
+            ))
