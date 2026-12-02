@@ -44,6 +44,7 @@ class ReglaRefuerzoTests(SimpleTestCase):
         self.assertEqual(r['nivel_ruta'], 1)
         self.assertEqual(r['actividades'], ['Tutoría', 'Taller de ejercicios'])
         self.assertIn('RN-05', r['regla'])
+        self.assertIn('el promedio 3,00 es menor que el umbral de refuerzo 3,2', r['regla'])
 
     def test_promedio_igual_a_3_2_no_requiere_refuerzo(self):
         r = evaluar_area(D('3.2'), REGLA)
@@ -61,7 +62,7 @@ class ReglaRefuerzoTests(SimpleTestCase):
         r = evaluar_area(D('3.195'), REGLA)
         self.assertTrue(r['requiere_refuerzo'])
         self.assertEqual(f"{D('3.195'):.2f}", '3.20')
-        self.assertIn('3.195', r['regla'])
+        self.assertIn('3,195', r['regla'])
 
     def test_promedio_menor_a_2_5_es_nivel_2(self):
         r = evaluar_area(D('2.2'), REGLA)
@@ -108,5 +109,5 @@ class UltimoIntentoTests(SimpleTestCase):
 
 class FormatoTests(SimpleTestCase):
     def test_formato(self):
-        self.assertEqual(formatear(D('3.0')), '3.00')
-        self.assertEqual(formatear(D('3.195')), '3.195')
+        self.assertEqual(formatear(D('3.0')), '3,00')
+        self.assertEqual(formatear(D('3.195')), '3,195')

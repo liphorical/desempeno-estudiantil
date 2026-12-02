@@ -27,7 +27,7 @@ class PerfilFichaTests(ApiConDatosDePrueba):
         self.assertEqual(mate['nivel_ruta'], 1)
         self.assertEqual(mate['actividades'], ['Tutoría', 'Taller de ejercicios'])
         self.assertEqual(sorted((n['nota'], n['creditos']) for n in mate['notas_usadas']), [(2.0, 2), (3.5, 4)])
-        self.assertIn('3.2', mate['regla'])
+        self.assertIn('umbral de refuerzo 3,2', mate['regla'])
 
         prog = self.area(r, 'Programación')
         self.assertAlmostEqual(prog['promedio'], 4.2)

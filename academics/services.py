@@ -28,9 +28,14 @@ ACTIVIDADES = {
 # ---------------------------------------------------------------------------
 
 def formatear(valor):
-    """Muestra 2 decimales, o 3 si el tercero no es cero (p. ej. 3.195, RN-06)."""
+    """Muestra 2 decimales con coma, o 3 si el tercero no es cero (p. ej. 3,195; RN-06)."""
     texto = f"{valor:.3f}"
-    return texto[:-1] if texto.endswith('0') else texto
+    return (texto[:-1] if texto.endswith('0') else texto).replace('.', ',')
+
+
+def _umbral(valor):
+    """Umbral con coma decimal y sin ceros sobrantes: 3,2 · 4,0 · 2,5."""
+    return f"{Decimal(valor):.1f}".replace('.', ',')
 
 
 def promedio_ponderado(pares):
@@ -60,18 +65,18 @@ def evaluar_area(promedio, regla):
     p = formatear(promedio)
     if requiere_refuerzo and promedio < regla.umbral_nivel2:
         nivel = 2
-        explicacion = (f"RN-08 nivel 2: el promedio {p} es menor que {regla.umbral_nivel2}; "
+        explicacion = (f"RN-08 nivel 2: el promedio {p} es menor que {_umbral(regla.umbral_nivel2)}; "
                        f"se recomienda curso nivelatorio, tutoría y taller.")
     elif requiere_refuerzo:
         nivel = 1
         explicacion = (f"RN-05 y RN-08 nivel 1: el promedio {p} es menor que el umbral de refuerzo "
-                       f"{regla.umbral_refuerzo} y no es menor que {regla.umbral_nivel2}; "
+                       f"{_umbral(regla.umbral_refuerzo)} y no es menor que {_umbral(regla.umbral_nivel2)}; "
                        f"se recomienda tutoría y taller.")
     elif es_fortaleza:
-        explicacion = f"RN-07: el promedio {p} es mayor o igual que {regla.umbral_fortaleza}; el área es fortaleza."
+        explicacion = f"RN-07: el promedio {p} es mayor o igual que {_umbral(regla.umbral_fortaleza)}; el área es fortaleza."
     else:
-        explicacion = (f"El promedio {p} está entre el umbral de refuerzo {regla.umbral_refuerzo} "
-                       f"y el de fortaleza {regla.umbral_fortaleza}; no requiere refuerzo.")
+        explicacion = (f"El promedio {p} está entre el umbral de refuerzo {_umbral(regla.umbral_refuerzo)} "
+                       f"y el de fortaleza {_umbral(regla.umbral_fortaleza)}; no requiere refuerzo.")
 
     return {
         'requiere_refuerzo': requiere_refuerzo,
