@@ -1,96 +1,157 @@
-"""Pruebas de contrato: forma de las respuestas y códigos de estado de la API.
+"""Pruebas de contrato: las respuestas reales de la API cumplen docs/openapi.yaml.
 
-Si cambia un nombre de campo o un tipo, estas pruebas fallan antes de romper la interfaz.
+1. El archivo publicado docs/openapi.yaml coincide con el esquema que genera el
+   código (si alguien cambia la API sin regenerarlo, la prueba falla).
+2. Cada respuesta (200 y errores) se valida contra el esquema de su operación y
+   código de estado: tipos, campos obligatorios, nulos, enums, patrones y
+   límites. Además se rechazan campos que el contrato no declara.
 """
+import re
+import tempfile
+from pathlib import Path
+
+import yaml
+from django.conf import settings
+from django.core.management import call_command
+
 from .base import ApiConDatosDePrueba
 
-NUM = (int, float)
-OPC_NUM = (int, float, type(None))
-OPC_STR = (str, type(None))
-
-CONTRATO_PERFIL = {
-    'fecha_consulta': OPC_STR, 'regla_aplicada': dict, 'fortalezas': list,
-    'areas_con_refuerzo': list, 'areas': list, 'periodos': list, 'historial': list, 'estudiante': dict,
-}
-CONTRATO_REGLA = {
-    'id': (int, type(None)), 'descripcion': str, 'umbral_refuerzo': NUM, 'umbral_fortaleza': NUM,
-    'umbral_nivel2': NUM, 'vigente_desde': OPC_STR,
-}
-CONTRATO_AREA_PERFIL = {
-    'area': str, 'promedio': OPC_NUM, 'promedio_mostrado': OPC_STR, 'creditos': int, 'cantidad_notas': int,
-    'requiere_refuerzo': bool, 'es_fortaleza': bool, 'nivel_ruta': (int, type(None)), 'actividades': list,
-    'regla': str, 'notas_usadas': list, 'intentos_anteriores': list, 'observacion': OPC_STR,
-}
-CONTRATO_NOTA = {
-    'calificacion_id': int, 'asignatura': str, 'periodo': str, 'nota': NUM, 'creditos': int, 'intento': int,
-}
-CONTRATO_PERIODO = {
-    'periodo': str, 'promedio': OPC_NUM, 'promedio_mostrado': OPC_STR, 'creditos': int,
-    'cantidad_notas': int, 'asignaturas_cursadas': int,
-}
-CONTRATO_CALIFICACION = {
-    'id': int, 'asignatura': int, 'asignatura_nombre': str, 'asignatura_codigo': str, 'creditos': int,
-    'periodo': int, 'periodo_nombre': str, 'nota': OPC_STR, 'estado': str, 'intento': int, 'updated_at': str,
-}
-CONTRATO_ESTUDIANTE = {
-    'id': int, 'codigo': str, 'nombre': str, 'programa': OPC_STR, 'facultad': OPC_STR, 'cohorte': str,
-}
-CONTRATO_TABLERO = {'filtros': dict, 'totales': dict, 'areas': list}
-CONTRATO_AREA_TABLERO = {
-    'area': str, 'promedio': OPC_NUM, 'promedio_mostrado': OPC_STR, 'estudiantes': int, 'cantidad_notas': int,
+RUTA_CONTRATO = Path(settings.BASE_DIR) / 'docs' / 'openapi.yaml'
+TIPOS = {
+    'object': dict, 'array': list, 'string': str, 'boolean': bool,
+    'integer': int, 'number': (int, float),
 }
 
 
-class ContratoTests(ApiConDatosDePrueba):
-    def assertCumple(self, objeto, contrato, ruta='respuesta'):
-        self.assertEqual(set(objeto), set(contrato), f'{ruta}: campos distintos al contrato')
-        for campo, tipos in contrato.items():
-            self.assertIsInstance(objeto[campo], tipos, f'{ruta}.{campo} = {objeto[campo]!r}')
+def cargar_contrato():
+    return yaml.safe_load(RUTA_CONTRATO.read_text(encoding='utf-8'))
 
-    def test_contrato_perfil(self):
+
+class Validador:
+    """Validador mínimo del subconjunto de OpenAPI 3.0 que genera drf-spectacular."""
+
+    def __init__(self, contrato):
+        self.contrato = contrato
+
+    def resolver(self, esquema):
+        while '$ref' in esquema:
+            nodo = self.contrato
+            for parte in esquema['$ref'].lstrip('#/').split('/'):
+                nodo = nodo[parte]
+            esquema = nodo
+        return esquema
+
+    def errores(self, valor, esquema, ruta='respuesta'):
+        esquema = self.resolver(esquema)
+        if valor is None:
+            return [] if esquema.get('nullable') else [f'{ruta}: es null y el contrato no lo permite']
+
+        errores = []
+        tipo = esquema.get('type')
+        if tipo:
+            esperado = TIPOS[tipo]
+            if not isinstance(valor, esperado) or (tipo in ('integer', 'number') and isinstance(valor, bool)):
+                return [f'{ruta}: se esperaba {tipo}, llegó {type(valor).__name__} ({valor!r})']
+        if 'enum' in esquema and valor not in esquema['enum']:
+            errores.append(f'{ruta}: {valor!r} no está en {esquema["enum"]}')
+        if 'pattern' in esquema and not re.search(esquema['pattern'], valor):
+            errores.append(f'{ruta}: {valor!r} no cumple el patrón {esquema["pattern"]}')
+        if 'minimum' in esquema and valor < esquema['minimum']:
+            errores.append(f'{ruta}: {valor} es menor que {esquema["minimum"]}')
+        if 'maximum' in esquema and valor > esquema['maximum']:
+            errores.append(f'{ruta}: {valor} es mayor que {esquema["maximum"]}')
+
+        if tipo == 'object' and 'properties' in esquema:
+            propiedades = esquema['properties']
+            for campo in esquema.get('required', []):
+                if campo not in valor:
+                    errores.append(f'{ruta}.{campo}: falta (es obligatorio)')
+            for campo in valor:
+                if campo not in propiedades:
+                    errores.append(f'{ruta}.{campo}: el contrato no declara este campo')
+            for campo, sub in propiedades.items():
+                if campo in valor:
+                    errores += self.errores(valor[campo], sub, f'{ruta}.{campo}')
+        if tipo == 'array':
+            for i, elemento in enumerate(valor):
+                errores += self.errores(elemento, esquema['items'], f'{ruta}[{i}]')
+        return errores
+
+
+class ContratoPublicadoTests(ApiConDatosDePrueba):
+    def test_docs_openapi_coincide_con_el_codigo(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            generado = Path(carpeta) / 'openapi.yaml'
+            call_command('spectacular', file=str(generado), validate=True, fail_on_warn=True)
+            self.assertEqual(
+                cargar_contrato(), yaml.safe_load(generado.read_text(encoding='utf-8')),
+                'docs/openapi.yaml está desactualizado: ejecute '
+                '"python manage.py spectacular --file docs/openapi.yaml --validate --fail-on-warn"',
+            )
+
+    def test_el_contrato_declara_las_tres_operaciones(self):
+        rutas = cargar_contrato()['paths']
+        self.assertEqual(set(rutas), {'/api/perfil/', '/api/tablero/', '/api/calificaciones/{id}/'})
+        self.assertIn('get', rutas['/api/perfil/'])
+        self.assertIn('get', rutas['/api/tablero/'])
+        self.assertIn('patch', rutas['/api/calificaciones/{id}/'])
+
+
+class RespuestasCumplenContratoTests(ApiConDatosDePrueba):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.contrato = cargar_contrato()
+        cls.validador = Validador(cls.contrato)
+
+    def assertCumple(self, respuesta, ruta, metodo):
+        codigo = str(respuesta.status_code)
+        operacion = self.contrato['paths'][ruta][metodo]
+        self.assertIn(codigo, operacion['responses'], f'{metodo.upper()} {ruta}: el contrato no declara {codigo}')
+        self.assertIn('application/json', respuesta['Content-Type'])
+        esquema = operacion['responses'][codigo]['content']['application/json']['schema']
+        errores = self.validador.errores(respuesta.json(), esquema)
+        self.assertEqual(errores, [], f'{metodo.upper()} {ruta} {codigo} no cumple el contrato')
+
+    def test_perfil_de_cada_estudiante(self):
+        for usuario in ('estudiante1', 'estudiante2', 'estudiante3'):
+            with self.subTest(usuario=usuario):
+                self.como(usuario)
+                r = self.client.get('/api/perfil/')
+                self.assertEqual(r.status_code, 200)
+                self.assertCumple(r, '/api/perfil/', 'get')
+
+    def test_perfil_en_fecha_y_de_coordinacion(self):
         self.como('estudiante1')
-        r = self.client.get('/api/perfil/')
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(r['Content-Type'], 'application/json')
-        cuerpo = r.json()
-        self.assertCumple(cuerpo, CONTRATO_PERFIL)
-        self.assertCumple(cuerpo['regla_aplicada'], CONTRATO_REGLA, 'regla_aplicada')
-        self.assertCumple(cuerpo['estudiante'], CONTRATO_ESTUDIANTE, 'estudiante')
-        for area in cuerpo['areas']:
-            self.assertCumple(area, CONTRATO_AREA_PERFIL, 'areas[]')
-            for nota in area['notas_usadas'] + area['intentos_anteriores']:
-                self.assertCumple(nota, CONTRATO_NOTA, 'areas[].notas')
-        for periodo in cuerpo['periodos']:
-            self.assertCumple(periodo, CONTRATO_PERIODO, 'periodos[]')
-        for cal in cuerpo['historial']:
-            self.assertCumple(cal, CONTRATO_CALIFICACION, 'historial[]')
-
-    def test_contrato_tablero(self):
+        self.assertCumple(self.client.get('/api/perfil/?fecha=2025-01-01'), '/api/perfil/', 'get')
         self.como('coordinacion')
-        cuerpo = self.client.get('/api/tablero/?facultad=1&cohorte=2024-1').json()
-        self.assertCumple(cuerpo, CONTRATO_TABLERO)
-        self.assertEqual(cuerpo['filtros'], {'facultad': 1, 'programa': None, 'cohorte': '2024-1', 'periodo': None})
-        self.assertCumple(cuerpo['totales'], {'estudiantes': int, 'cantidad_notas': int}, 'totales')
-        for area in cuerpo['areas']:
-            self.assertCumple(area, CONTRATO_AREA_TABLERO, 'areas[]')
+        self.assertCumple(self.client.get('/api/perfil/?estudiante_id=2'), '/api/perfil/', 'get')
 
-    def test_contrato_correccion(self):
+    def test_tablero_con_y_sin_filtros(self):
+        self.como('coordinacion')
+        for consulta in ('', '?facultad=1', '?programa=2&cohorte=2024-2', '?periodo=1', '?facultad=999'):
+            with self.subTest(consulta=consulta):
+                r = self.client.get(f'/api/tablero/{consulta}')
+                self.assertEqual(r.status_code, 200)
+                self.assertCumple(r, '/api/tablero/', 'get')
+
+    def test_correccion(self):
         self.como('coordinacion')
         r = self.client.patch('/api/calificaciones/1/', {'nota': '4.0', 'motivo': 'x'}, format='json')
         self.assertEqual(r.status_code, 200)
-        self.assertCumple(r.json(), CONTRATO_CALIFICACION)
-        self.assertEqual(r.json()['nota'], '4.0')
+        self.assertCumple(r, '/api/calificaciones/{id}/', 'patch')
 
-    def test_contrato_errores(self):
+    def test_errores_declarados(self):
         casos = [
-            (None, 'get', '/api/perfil/', 401),
-            ('estudiante1', 'get', '/api/tablero/', 403),
-            ('estudiante1', 'get', '/api/perfil/?estudiante_id=2', 404),
-            ('estudiante1', 'get', '/api/perfil/?fecha=30-11-2026', 400),
-            ('coordinacion', 'get', '/api/tablero/?periodo=x', 400),
-            ('coordinacion', 'patch', '/api/calificaciones/999/', 404),
+            (None, 'get', '/api/perfil/', '/api/perfil/', 401),
+            ('estudiante1', 'get', '/api/perfil/?estudiante_id=2', '/api/perfil/', 404),
+            ('estudiante1', 'get', '/api/perfil/?fecha=30-11-2026', '/api/perfil/', 400),
+            ('estudiante1', 'get', '/api/tablero/', '/api/tablero/', 403),
+            ('coordinacion', 'get', '/api/tablero/?periodo=x', '/api/tablero/', 400),
+            ('estudiante1', 'patch', '/api/calificaciones/1/', '/api/calificaciones/{id}/', 403),
+            ('coordinacion', 'patch', '/api/calificaciones/999/', '/api/calificaciones/{id}/', 404),
         ]
-        for usuario, metodo, url, codigo in casos:
+        for usuario, metodo, url, ruta, codigo in casos:
             with self.subTest(url=url, usuario=usuario):
                 self.client.credentials()
                 if usuario:
@@ -98,5 +159,18 @@ class ContratoTests(ApiConDatosDePrueba):
                 datos = {'nota': '4.0', 'motivo': 'x'} if metodo == 'patch' else None
                 r = getattr(self.client, metodo)(url, datos, format='json')
                 self.assertEqual(r.status_code, codigo)
-                self.assertIn('application/json', r['Content-Type'])
-                self.assertIsInstance(r.json(), dict)
+                self.assertCumple(r, ruta, metodo)
+
+
+class ValidadorTests(ApiConDatosDePrueba):
+    """El validador detecta violaciones (si no, las pruebas anteriores no valdrían nada)."""
+
+    def test_detecta_campo_faltante_extra_y_tipo(self):
+        v = Validador(cargar_contrato())
+        esquema = {'$ref': '#/components/schemas/TotalesTablero'}
+        self.assertEqual(v.errores({'estudiantes': 1, 'cantidad_notas': 2}, esquema), [])
+        self.assertTrue(v.errores({'estudiantes': 1}, esquema))                                   # falta
+        self.assertTrue(v.errores({'estudiantes': 1, 'cantidad_notas': 2, 'x': 0}, esquema))      # sobra
+        self.assertTrue(v.errores({'estudiantes': '1', 'cantidad_notas': 2}, esquema))            # tipo
+        self.assertTrue(v.errores({'estudiantes': None, 'cantidad_notas': 2}, esquema))           # null
+        self.assertTrue(v.errores('PENDIENTEX', {'$ref': '#/components/schemas/EstadoEnum'}))     # enum
