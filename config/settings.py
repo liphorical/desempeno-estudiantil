@@ -22,6 +22,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # request_id, métricas, registro por solicitud y 503 si cae la base (RA8)
+    'academics.observabilidad.ObservabilidadMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -86,6 +88,28 @@ STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Registros en JSON por stdout (docker compose logs), con request_id y trace_id (RA8).
+# Durante las pruebas automatizadas solo se muestran advertencias y errores.
+import sys  # noqa: E402
+
+NIVEL_REGISTRO = os.environ.get('LOG_LEVEL', 'WARNING' if 'test' in sys.argv else 'INFO')
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'filters': {'solicitud': {'()': 'academics.observabilidad.FiltroSolicitud'}},
+    'formatters': {'json': {'()': 'academics.observabilidad.FormatoJSON'}},
+    'handlers': {
+        'consola': {'class': 'logging.StreamHandler', 'stream': 'ext://sys.stdout',
+                    'formatter': 'json', 'filters': ['solicitud']},
+    },
+    'root': {'handlers': ['consola'], 'level': NIVEL_REGISTRO},
+    'loggers': {
+        # El middleware ya registra cada solicitud; se evita la línea duplicada de Django.
+        'django.request': {'level': 'CRITICAL'},
+        'django.server': {'level': 'WARNING'},
+    },
+}
 
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'inicio'

@@ -3,6 +3,7 @@
 Las funciones puras (promedio_ponderado, evaluar_area, ultimos_intentos_definitivos)
 no tocan la base de datos y se prueban de forma unitaria.
 """
+import logging
 from dataclasses import dataclass
 from datetime import datetime, time
 from decimal import Decimal
@@ -13,6 +14,9 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from .models import Area, Calificacion, HistorialCalificacion, VersionRegla
+from .observabilidad import CORRECCIONES
+
+logger = logging.getLogger(__name__)
 
 DEFINITIVA = 'DEFINITIVA'
 SIN_AREA = 'Sin área'
@@ -299,6 +303,7 @@ def corregir_nota(calificacion_id, nota, motivo, usuario):
         # El bloqueo evita que dos correcciones simultáneas lean la misma nota anterior.
         calificacion = get_object_or_404(Calificacion.objects.select_for_update(), pk=calificacion_id)
         if calificacion.nota == nota and calificacion.estado == DEFINITIVA:
+            CORRECCIONES.labels('sin_cambio').inc()
             raise NotaSinCambios()
 
         HistorialCalificacion.objects.create(
@@ -312,4 +317,9 @@ def corregir_nota(calificacion_id, nota, motivo, usuario):
         calificacion.nota = nota
         calificacion.estado = DEFINITIVA
         calificacion.save()
+    CORRECCIONES.labels('aplicada').inc()
+    # Sin valores de notas en el registro: son datos académicos personales.
+    logger.info('corrección registrada', extra={
+        'calificacion_id': calificacion.id, 'estudiante_id': calificacion.estudiante_id,
+        'corregido_por': getattr(usuario, 'username', None)})
     return calificacion
