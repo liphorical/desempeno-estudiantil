@@ -1,6 +1,6 @@
 # Plan de pruebas — Desempeño estudiantil (Grupo 2)
 
-Este plan cubre las pruebas unitarias, de integración y de contrato. La prueba de escalamiento en AWS Academy se documenta en la sección 7 del [ADR-001](../ADR/ADR-001.md).
+Este plan cubre las pruebas unitarias, de integración, de la interfaz web y de contrato. La prueba de escalamiento en AWS Academy se documenta en la sección 7 del [ADR-001](../ADR/ADR-001.md), y sus scripts están en [pruebas/carga/](carga/carga.js) y [scripts/prueba_carga.sh](../scripts/prueba_carga.sh). Los comandos que la preparan y verifican tienen sus propias pruebas en [`test_carga.py`](../academics/tests/test_carga.py).
 
 ## Cómo ejecutarlas
 

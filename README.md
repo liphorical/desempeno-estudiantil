@@ -285,10 +285,30 @@ Incluye 61 casos: unitarios (reglas de promedio y umbral), de integración (caso
 
 ---
 
-## Pruebas de carga (sección 7 del ADR)
+## Prueba de escalamiento (sección 7 del ADR)
 
-El ADR incluye un plan de verificación con SLO de **p95 < 300 ms** y 0 % de errores de autorización.  
-Las pruebas se realizan sobre la misma instancia EC2 con 1 y 2 réplicas de Django.
+**Objetivo:** p95 de las consultas (perfil y tablero) menor que 300 ms, con 0 % de errores y 0 fugas de datos.
+
+**Ensayos:** dos niveles de demanda (20 y 100 usuarios virtuales) × dos configuraciones (1 y 2 réplicas de Django detrás de Nginx) = 4 ejecuciones de 5 minutos. Las cuatro usan la misma versión, los mismos datos iniciales y la misma mezcla: 90 % consultas y 10 % correcciones.
+
+| Archivo | Qué hace |
+|---|---|
+| [pruebas/carga/carga.js](pruebas/carga/carga.js) | Script de k6. Cada usuario virtual abre una sesión de estudiante y otra de coordinación y reparte su trabajo así: 60 % perfil propio, 2 % intento de abrir un expediente ajeno (debe dar 404), 28 % tablero con un filtro al azar y 10 % corrección de nota. Mide la latencia por operación, los errores y las fugas de datos |
+| [scripts/prueba_carga.sh](scripts/prueba_carga.sh) | Ejecuta las 4 corridas. En cada una restablece los datos, mide la CPU por contenedor, cuenta en el registro de Gunicorn las solicitudes de cada réplica y hace la comprobación funcional |
+| `preparar_carga` | Comando de Django. Borra la base y genera estudiantes sintéticos con una semilla fija |
+| `verificar_consistencia` | Comando de Django. Compara los promedios con un cálculo SQL independiente, el historial con las notas y las correcciones con las que recibió k6 |
+| [scripts/resumen_carga.py](scripts/resumen_carga.py) | Arma la tabla de resultados (`resumen.md`) |
+
+**Ejecución en la EC2.** Hace falta el repositorio clonado y la aplicación en marcha. **Borra los datos de la base** y al final vuelve a cargar los de la ficha.
+
+```bash
+BORRAR_DATOS=si ./scripts/prueba_carga.sh                        # configuración del ADR (≈ 25 min)
+BORRAR_DATOS=si DURACION=30s NIVELES="5 20" ./scripts/prueba_carga.sh   # ensayo corto
+```
+
+Los resultados quedan en `pruebas/carga/resultados/<fecha>-<commit>/`. Ahí está `resumen.md`, con la tabla que pide la ficha (capacidad, carga, operaciones/s, p95, errores, CPU por réplica, solicitudes por réplica y comprobación funcional), y los archivos crudos de cada ejecución. k6 corre en un contenedor (`grafana/k6:0.54.0`), así que no hay que instalar nada más. Como corre en la misma instancia, su consumo de CPU se reporta aparte.
+
+**Validación local:** en [pruebas/carga/resultados/validacion-local/](pruebas/carga/resultados/validacion-local/README.md) está el ensayo con el que se probó el script. Ese ensayo reveló que abrir una conexión a PostgreSQL por solicitud saturaba la base, lo que se corrigió con `CONN_MAX_AGE`.
 
 ---
 
@@ -307,7 +327,8 @@ Las pruebas se realizan sobre la misma instancia EC2 con 1 y 2 réplicas de Djan
 - [x] Interfaz web (plantillas Django + Chart.js)
 - [x] Contrato OpenAPI publicado (`docs/openapi.yaml`, `/api/docs/`)
 - [x] CI (pruebas, análisis, imagen y despliegue)
-- [ ] Pruebas de carga en EC2
+- [x] Script de la prueba de escalamiento (k6) validado localmente
+- [ ] Ejecución oficial de la prueba de escalamiento en EC2 y conclusión en el ADR
 
 ---
 
