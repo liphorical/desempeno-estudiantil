@@ -157,15 +157,15 @@ docker compose logs -f
 
 ## Estructura de servicios (docker-compose)
 
-| Servicio | Descripción | Puerto | Memoria aprox. |
+| Servicio | Descripción | Puerto | Memoria medida* |
 |---|---|---|---|
-| `nginx` | Proxy inverso y balanceador; registro JSON con `request_id` | 80 (público) | 10 MB |
-| `web` | Aplicación Django con Gunicorn, 3 workers (puede escalarse) | 8000 (interno) | 250 MB por réplica |
-| `db` | PostgreSQL 15 con volumen persistente | 5432 (interno) | 50–100 MB |
-| `prometheus` | Métricas y alertas del SLO | 9090 (solo `127.0.0.1`) | 100 MB |
-| `jaeger` | Trazas (en memoria) | 16686 (solo `127.0.0.1`) | 100 MB |
+| `nginx` | Proxy inverso y balanceador; registro JSON con `request_id` | 80 (público) | 3 MB |
+| `web` | Aplicación Django con Gunicorn, 3 workers (puede escalarse) | 8000 (interno) | 184 MB por réplica |
+| `db` | PostgreSQL 15 con volumen persistente | 5432 (interno) | 44 MB |
+| `prometheus` | Métricas y alertas del SLO | 9090 (solo `127.0.0.1`) | 18 MB |
+| `jaeger` | Trazas (en memoria) | 16686 (solo `127.0.0.1`) | 10 MB |
 
-En total, unos 600 MB con una réplica: cabe en una `t3.small` (2 GB), aunque para la prueba de carga se recomienda una `t3.medium`.
+\* `docker stats` con los datos de la ficha y poco tráfico; crece con la carga, los datos y las trazas guardadas. En total son unos 260 MB con una réplica, así que cabe en una `t3.small` (2 GB). Para la prueba de carga se recomienda una `t3.medium`, porque k6 comparte la CPU.
 
 Para escalar a 2 réplicas de Django (como se documenta en el ADR):
 

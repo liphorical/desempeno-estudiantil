@@ -6,7 +6,7 @@ from unittest import mock
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 
 from academics.models import Calificacion, HistorialCalificacion
 from academics.services import corregir_nota
@@ -27,7 +27,9 @@ def verificar(**opciones):
 
 
 @override_settings(PASSWORD_HASHERS=['django.contrib.auth.hashers.MD5PasswordHasher'])
-class PrepararCargaTests(TestCase):
+class PrepararCargaTests(TransactionTestCase):
+    # Sin transacción envolvente: PostgreSQL no permite el TRUNCATE de flush dentro de la misma
+    # transacción en que se insertaron filas con claves foráneas diferidas (llamar dos veces al comando).
     def test_exige_confirmacion(self):
         with self.assertRaises(CommandError):
             call_command('preparar_carga', stdout=StringIO())
