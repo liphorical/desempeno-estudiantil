@@ -1,0 +1,13 @@
+version=f2a1d39-con-cambios-sin-commit
+imagen=construida localmente
+fecha=2026-12-01T21:29:21-05:00
+duracion=30s
+niveles=5 20
+replicas=1 2
+estudiantes=200
+coordinadores=5
+k6=grafana/k6:0.54.0
+mezcla=60% perfil, 2% perfil ajeno, 28% tablero, 10% corrección (90% lecturas / 10% escrituras)
+host=aura-Lenovo-V330-14IKB
+cpus=8
+memoria=11700 MB
