@@ -1,11 +1,28 @@
 import os
+import sys
 from pathlib import Path
+
+from config.seguridad import validar_clave_secreta
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-dev-key-change-in-production')
 DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() == 'true'
+EJECUTANDO_PRUEBAS = 'test' in sys.argv
+# En producción (DEBUG=False) no se arranca con una clave del repositorio (RA9).
+validar_clave_secreta(SECRET_KEY, DEBUG or EJECUTANDO_PRUEBAS)
 ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',')
+
+# Con HTTPS (certificado en Nginx), DJANGO_HTTPS=True activa cookies seguras, redirección
+# y HSTS. El sandbox usa HTTP: es una amenaza documentada (docs/seguridad.md).
+HTTPS = os.environ.get('DJANGO_HTTPS', 'False').lower() == 'true'
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT = HTTPS
+SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30 if HTTPS else 0
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if HTTPS else None
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = True          # ningún script de la interfaz lee el token CSRF
+SESSION_COOKIE_AGE = 60 * 60 * 8     # una jornada; antes eran dos semanas (valor de Django)
+X_FRAME_OPTIONS = 'DENY'
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -91,9 +108,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Registros en JSON por stdout (docker compose logs), con request_id y trace_id (RA8).
 # Durante las pruebas automatizadas solo se muestran advertencias y errores.
-import sys  # noqa: E402
-
-NIVEL_REGISTRO = os.environ.get('LOG_LEVEL', 'WARNING' if 'test' in sys.argv else 'INFO')
+NIVEL_REGISTRO = os.environ.get('LOG_LEVEL', 'WARNING' if EJECUTANDO_PRUEBAS else 'INFO')
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
