@@ -67,6 +67,8 @@ class Calificacion(models.Model):
 class HistorialCalificacion(models.Model):
     calificacion = models.ForeignKey(Calificacion, on_delete=models.CASCADE, related_name='historial')
     nota_anterior = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
+    # Estado antes de la corrección; permite reconstruir el perfil en una fecha pasada (ADR 4.3).
+    estado_anterior = models.CharField(max_length=20, blank=True, default='')
     nota_nueva = models.DecimalField(max_digits=3, decimal_places=1)
     motivo = models.TextField()
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
