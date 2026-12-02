@@ -50,7 +50,9 @@ class Calificacion(models.Model):
     estudiante = models.ForeignKey(Estudiante, on_delete=models.CASCADE, related_name='calificaciones')
     asignatura = models.ForeignKey(Asignatura, on_delete=models.CASCADE)
     periodo = models.ForeignKey(Periodo, on_delete=models.CASCADE)
-    nota = models.DecimalField(max_digits=3, decimal_places=1, validators=[MinValueValidator(0), MaxValueValidator(5)])
+    # Nula para asignaturas PENDIENTE o RETIRADA (RN-03, RN-04).
+    nota = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True,
+                               validators=[MinValueValidator(0), MaxValueValidator(5)])
     estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, default='DEFINITIVA')
     intento = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -64,7 +66,7 @@ class Calificacion(models.Model):
 
 class HistorialCalificacion(models.Model):
     calificacion = models.ForeignKey(Calificacion, on_delete=models.CASCADE, related_name='historial')
-    nota_anterior = models.DecimalField(max_digits=3, decimal_places=1)
+    nota_anterior = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
     nota_nueva = models.DecimalField(max_digits=3, decimal_places=1)
     motivo = models.TextField()
     usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
