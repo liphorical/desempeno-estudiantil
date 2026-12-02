@@ -19,7 +19,7 @@ Sistema web para el seguimiento del desempeño académico de los estudiantes, c�
 Decisión documentada en [ADR-001](ADR/ADR-001.md):
 
 - **Cálculo dinámico** en cada consulta sobre PostgreSQL (con historial de calificaciones y versiones de reglas).
-- **Stack:** Django (Python) + PostgreSQL 15 + Chart.js 4.4.1 (incluido en `academics/static`, licencia MIT) + Nginx.
+- **Stack:** Django 5.2 LTS (Python 3.12) + PostgreSQL 15 + Chart.js 4.4.1 (incluido en `academics/static`, licencia MIT) + Nginx.
 - **Despliegue:** Docker Compose en una sola instancia EC2 (`t3.small` o `t3.medium`).
 - Atributos priorizados: consistencia inmediata, resiliencia, seguridad e idempotencia.
 
@@ -195,6 +195,70 @@ docker compose down
 
 ---
 
+## Contrato de la API (OpenAPI)
+
+- Archivo versionado: [docs/openapi.yaml](docs/openapi.yaml) (OpenAPI 3.0).
+- En la aplicación: `/api/esquema/` (YAML) y `/api/docs/` (Swagger UI, sin CDN).
+- Las pruebas de contrato validan cada respuesta real contra ese archivo, y la CI falla si el archivo no coincide con el código.
+
+Después de cambiar la API, regenere el archivo:
+
+```bash
+python manage.py spectacular --file docs/openapi.yaml --validate --fail-on-warn
+```
+
+---
+
+## Integración y despliegue continuos
+
+El workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) tiene cuatro jobs:
+
+| Job | Cuándo | Qué hace |
+|---|---|---|
+| `analisis` | Push a `main` y pull requests | `ruff` (estilo, errores probables y reglas de seguridad) y `pip-audit` (vulnerabilidades conocidas en dependencias) |
+| `pruebas` | Push a `main` y pull requests | `manage.py check`, migraciones al día, contrato OpenAPI al día y las pruebas contra PostgreSQL 15. El informe queda como artefacto `informe-pruebas` |
+| `imagen` | Después de los dos anteriores | Construye la imagen y comprueba que no contiene el `.env`. Desde `main` la publica en `ghcr.io/<dueño>/desempeno-estudiantil:<commit>` y `:latest` |
+| `despliegue` | Manual (*Actions › CI › Run workflow*, marcando **desplegar**) | Copia por SSH `docker-compose.yml`, `nginx/` y `scripts/desplegar.sh` a la EC2 y despliega la imagen de ese commit |
+
+El despliegue es manual porque la IP pública de la EC2 cambia en cada sesión de AWS Academy. Se indica en el campo **host** al lanzar el workflow.
+
+### Configuración (una sola vez)
+
+En GitHub, *Settings › Environments*, cree el entorno `aws-academy` con:
+
+| Tipo | Nombre | Valor |
+|---|---|---|
+| Secreto | `EC2_SSH_KEY` | Contenido de la llave privada `.pem` del laboratorio (por ejemplo `labsuser.pem`) |
+| Variable (opcional) | `EC2_USER` | `ubuntu` (Ubuntu) o `ec2-user` (Amazon Linux). Por defecto, `ubuntu` |
+| Variable (opcional) | `EC2_DIRECTORIO` | Carpeta de la aplicación en la instancia. Por defecto, `desempeno-estudiantil` |
+
+En la instancia EC2 (una vez por instancia), instale Docker (paso 1) y cree el `.env` con los secretos reales:
+
+```bash
+mkdir -p ~/desempeno-estudiantil && cd ~/desempeno-estudiantil
+nano .env          # mismo contenido que .env.example, con valores propios
+```
+
+Los secretos viven solo en ese `.env`. No están en el repositorio, en la imagen ni en GitHub. La CI usa su token temporal (`GITHUB_TOKEN`) para que la EC2 descargue la imagen de GHCR, y se lo envía por la entrada estándar del SSH.
+
+Para desplegar a mano, sin la CI, ejecute en la instancia:
+
+```bash
+WEB_IMAGE=ghcr.io/<dueño>/desempeno-estudiantil:<commit> ./scripts/desplegar.sh
+docker compose exec web python manage.py cargar_datos_prueba   # solo la primera vez
+```
+
+### Análisis local (lo mismo que ejecuta la CI)
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+pip-audit -r requirements.txt
+./scripts/ejecutar_pruebas.sh
+```
+
+---
+
 ## Seguridad y buenas prácticas
 
 - Las credenciales **nunca** van en el código ni en la imagen Docker.
@@ -217,7 +281,7 @@ Plan, datos de entrada y resultados esperados: [pruebas/PLAN_DE_PRUEBAS.md](prue
 DB_ENGINE=sqlite python manage.py test academics
 ```
 
-Incluye 57 casos: unitarios (reglas de promedio y umbral), de integración (caso de la ficha, corrección de nota, permisos y filtros del tablero), de la interfaz web y de contrato (forma de las respuestas y códigos de error).
+Incluye 61 casos: unitarios (reglas de promedio y umbral), de integración (caso de la ficha, corrección de nota, permisos y filtros del tablero), de la interfaz web y de contrato (cada respuesta real validada contra `docs/openapi.yaml`).
 
 ---
 
@@ -241,8 +305,8 @@ Las pruebas se realizan sobre la misma instancia EC2 con 1 y 2 réplicas de Djan
 - [x] Tablero con filtros (facultad, programa, cohorte, periodo) y consulta del perfil por fecha
 - [x] Pruebas unitarias, de integración y de contrato
 - [x] Interfaz web (plantillas Django + Chart.js)
-- [ ] Contrato OpenAPI publicado
-- [ ] CI (pruebas, análisis, imagen y despliegue)
+- [x] Contrato OpenAPI publicado (`docs/openapi.yaml`, `/api/docs/`)
+- [x] CI (pruebas, análisis, imagen y despliegue)
 - [ ] Pruebas de carga en EC2
 
 ---

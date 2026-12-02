@@ -8,6 +8,7 @@ Este plan cubre las pruebas unitarias, de integración y de contrato. La prueba 
 |---|---|---|
 | Informe de evidencia (versión presentada) | `./scripts/ejecutar_pruebas.sh` | PostgreSQL en Docker, creada con las migraciones del proyecto |
 | Ejecución rápida durante el desarrollo | `DB_ENGINE=sqlite python manage.py test academics` | SQLite temporal |
+| CI (cada push y pull request) | Job `pruebas` de [ci.yml](../.github/workflows/ci.yml) | PostgreSQL 15 (servicio de GitHub Actions); el informe queda como artefacto |
 
 El script guarda el informe en `pruebas/resultados/informe-<commit>.txt`. Ese informe incluye el nombre de cada caso, su resultado y la versión de Git evaluada. Antes de la sustentación hay que volver a ejecutarlo sobre el commit que se presente.
 
@@ -85,7 +86,19 @@ Recorren las páginas con sesión de Django, como lo hace el navegador.
 
 ## Pruebas de contrato — [`test_contrato.py`](../academics/tests/test_contrato.py)
 
-Verifican los campos y tipos de cada respuesta de la API: perfil, tablero y corrección. También verifican los códigos de error: 401 sin credenciales, 403 por rol, 404 para un expediente ajeno o inexistente, y 400 para una fecha o un filtro inválidos. Si cambia el nombre o el tipo de un campo, la prueba falla antes de que el cambio rompa la interfaz.
+El contrato es [`docs/openapi.yaml`](../docs/openapi.yaml), generado desde el código con drf-spectacular.
+
+| Caso | Qué verifica |
+|---|---|
+| `test_docs_openapi_coincide_con_el_codigo` | El archivo publicado es idéntico al esquema que genera el código. Si alguien cambia la API sin regenerarlo, la prueba falla |
+| `test_el_contrato_declara_las_tres_operaciones` | Perfil (GET), tablero (GET) y corrección (PATCH) |
+| `test_perfil_de_cada_estudiante`, `test_perfil_en_fecha_y_de_coordinacion` | Las respuestas 200 del perfil cumplen el esquema `Perfil` |
+| `test_tablero_con_y_sin_filtros` | Las respuestas 200 del tablero, con cada filtro, cumplen `Tablero` |
+| `test_correccion` | La respuesta de la corrección cumple `Calificacion` |
+| `test_errores_declarados` | Los errores 400, 401, 403 y 404 están declarados en el contrato y cumplen su esquema |
+| `test_detecta_campo_faltante_extra_y_tipo` | El validador rechaza un campo faltante, un campo no declarado, un tipo incorrecto, un null no permitido y un valor fuera del enum |
+
+El validador revisa tipos, campos obligatorios, nulos, enums, patrones y límites, y rechaza los campos que el contrato no declara. Para comprobar que detecta cambios, se renombró a propósito `observacion` a `observaciones` en la respuesta. La prueba falló e indicó el campo faltante y el campo sobrante.
 
 ## Resultados
 
@@ -93,6 +106,7 @@ Verifican los campos y tipos de cada respuesta de la API: perfil, tablero y corr
 |---|---|---|
 | `e3b8b5c` | [informe-e3b8b5c.txt](resultados/informe-e3b8b5c.txt) | 45 de 45 casos OK (PostgreSQL) |
 | `981c85d` | [informe-981c85d.txt](resultados/informe-981c85d.txt) | 57 de 57 casos OK (PostgreSQL), con la interfaz web |
+| `53ba5b8` | [informe-53ba5b8.txt](resultados/informe-53ba5b8.txt) | 61 de 61 casos OK (PostgreSQL, Django 5.2), con el contrato OpenAPI |
 
 Para comprobar que las pruebas detectan errores, se introdujeron dos fallos a propósito:
 
