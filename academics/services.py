@@ -7,10 +7,12 @@ from dataclasses import dataclass
 from datetime import datetime, time
 from decimal import Decimal
 
+from django.db import transaction
 from django.db.models import Count, DecimalField, ExpressionWrapper, F, OuterRef, Subquery, Sum
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
-from .models import Area, Calificacion, VersionRegla
+from .models import Area, Calificacion, HistorialCalificacion, VersionRegla
 
 DEFINITIVA = 'DEFINITIVA'
 SIN_AREA = 'Sin área'
@@ -279,3 +281,29 @@ def calcular_tablero(facultad=None, programa=None, cohorte=None, periodo=None):
         'totales': totales,
         'areas': areas,
     }
+
+
+class NotaSinCambios(Exception):
+    """La calificación ya es definitiva con ese valor; no se registra otra corrección."""
+
+
+def corregir_nota(calificacion_id, nota, motivo, usuario):
+    """Corrige una nota y registra el historial en la misma transacción (ADR 4.3)."""
+    with transaction.atomic():
+        # El bloqueo evita que dos correcciones simultáneas lean la misma nota anterior.
+        calificacion = get_object_or_404(Calificacion.objects.select_for_update(), pk=calificacion_id)
+        if calificacion.nota == nota and calificacion.estado == DEFINITIVA:
+            raise NotaSinCambios()
+
+        HistorialCalificacion.objects.create(
+            calificacion=calificacion,
+            nota_anterior=calificacion.nota,
+            estado_anterior=calificacion.estado,
+            nota_nueva=nota,
+            motivo=motivo,
+            usuario=usuario,
+        )
+        calificacion.nota = nota
+        calificacion.estado = DEFINITIVA
+        calificacion.save()
+    return calificacion
