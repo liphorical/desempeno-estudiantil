@@ -1,0 +1,8 @@
+version=0e738e4
+fecha=2026-12-01T23:26:19-05:00
+app=http://localhost
+db postgres:15-alpine Up 48 minutes (healthy)
+jaeger jaegertracing/all-in-one:1.62.0 Up 48 minutes
+nginx nginx:1.25-alpine Up 48 minutes
+prometheus prom/prometheus:v2.55.1 Up 48 minutes
+web desempeno-estudiantil-web:local Up 48 minutes (healthy)

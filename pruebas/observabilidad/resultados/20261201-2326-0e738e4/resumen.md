@@ -1,0 +1,47 @@
+# Fallo controlado — versión `0e738e4`
+
+- Fecha: 2026-12-01T23:28:37-05:00
+- Indicador (SLI): proporción de consultas (perfil y tablero) sin error 5xx y en 300 ms o menos.
+- Meta (SLO): 99 % en ventanas de 5 minutos ([reglas](../../../../observabilidad/prometheus/reglas.yml)).
+- Fallo provocado: `docker compose stop db` con la aplicación en uso.
+- Solicitud seguida: `request_id=6c45a0bdcc0d919d695189300a1f8dd7` · `trace_id=928de95cdaff2125a3d0901dbd498d5d`
+- SLI de 1 min durante el fallo: sin datos · después de la recuperación: sin datos
+- Alertas disparadas durante el fallo: ReplicaSinRespuesta
+- Tiempo de recuperación tras reiniciar la base: 1 s · tras reiniciar todo: 0 s
+- Traza: 2 tramos; raíz 'GET api/perfil/' con request.id=6c45a0bdcc0d919d695189300a1f8dd7, http.status_code=503, error=True
+
+| Paso | Esperado | Obtenido | Resultado |
+|---|---|---|---|
+| Salud antes del fallo (/salud/) | 200 | 200 | OK |
+| Ingreso de estudiante1 (sesión) | 302 | 302 | OK |
+| Ingreso de coordinacion (sesión) | 302 | 302 | OK |
+| Consulta del perfil antes del fallo | 200 | 200 | OK |
+| Consulta del tablero antes del fallo | 200 | 200 | OK |
+| Corrección de la calificación 3 a 4.4 | 200 | 200 | OK |
+| Consulta del perfil con la base detenida | 503 | 503 | OK |
+| La respuesta 503 incluye el request_id para seguirla | 6c45a0bdcc0d919d695189300a1f8dd7 | 6c45a0bdcc0d919d695189300a1f8dd7 | OK |
+| Salud con la base detenida (/salud/) | 503 | 503 | OK |
+| Registro de Django con el request_id (error + solicitud) | sí | sí | OK |
+| Registro de Nginx con el request_id y la réplica | sí | sí | OK |
+| El registro de Django lleva el mismo trace_id | sí | sí | OK |
+| Métrica: errores de base de datos en 2 min > 0 | sí | no | FALLA |
+| Métrica: SLI de 1 min por debajo de la meta (99 %) | sí | no | FALLA |
+| Alerta ConsumoRapidoDelPresupuesto disparada | sí | no | FALLA |
+| Traza en Jaeger con el mismo request.id y estado 503 | sí | sí | OK |
+| Salud después de reiniciar la base | 200 | 200 | OK |
+| Consulta del perfil después de la recuperación | 200 | 200 | OK |
+| Persistencia: datos iguales tras reiniciar la base | {"calificaciones": 11, "estudiantes": 3, "historial": 2, "nota_calificacion_3": "4.4", "usuarios": 4} | {"calificaciones": 11, "estudiantes": 3, "historial": 2, "nota_calificacion_3": "4.4", "usuarios": 4} | OK |
+| Persistencia: datos iguales tras reiniciar todo | {"calificaciones": 11, "estudiantes": 3, "historial": 2, "nota_calificacion_3": "4.4", "usuarios": 4} | {"calificaciones": 11, "estudiantes": 3, "historial": 2, "nota_calificacion_3": "4.4", "usuarios": 4} | OK |
+| La corrección previa al fallo sigue guardada | "4.4" | "4.4" | OK |
+| Métrica: SLI de 1 min recuperado (≥ 99 %) | sí | no | FALLA |
+
+Evidencia: `registro-django.jsonl` y `registro-nginx.jsonl` (líneas con el request_id), `traza.json`
+(Jaeger), `metrica-*.json` y `alertas-durante-fallo.json` (Prometheus), `datos-*.json` (conteos y nota
+corregida) y `solicitudes/` (cabeceras y cuerpos de cada respuesta).
+
+Para verlo en las interfaces durante la sustentación (túnel SSH desde el equipo del grupo):
+
+```bash
+ssh -i labsuser.pem -L 9090:127.0.0.1:9090 -L 16686:127.0.0.1:16686 ubuntu@<IP-EC2>
+# Prometheus: http://localhost:9090/alerts · Jaeger: http://localhost:16686/trace/928de95cdaff2125a3d0901dbd498d5d
+```

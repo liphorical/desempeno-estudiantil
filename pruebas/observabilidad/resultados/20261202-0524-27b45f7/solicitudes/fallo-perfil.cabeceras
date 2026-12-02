@@ -1,0 +1,19 @@
+HTTP/1.1 503 Service Unavailable
+Server: nginx
+Date: Wed, 02 Dec 2026 05:24:50 GMT
+Content-Type: application/json
+Content-Length: 135
+Connection: keep-alive
+Retry-After: 30
+X-Frame-Options: DENY
+Vary: Cookie
+X-Request-ID: b25f1009d38410803508f541a34c30a2
+X-Trace-ID: 9ff47d96415891485fe3b4bb84523ec7
+X-Content-Type-Options: nosniff
+Referrer-Policy: same-origin
+Cross-Origin-Opener-Policy: same-origin
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: same-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+

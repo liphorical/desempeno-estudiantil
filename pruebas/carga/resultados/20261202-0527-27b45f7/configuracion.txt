@@ -1,0 +1,13 @@
+version=27b45f7
+imagen=construida localmente
+fecha=2026-12-02T05:27:42+00:00
+duracion=5m
+niveles=20 100
+replicas=1 2
+estudiantes=300
+coordinadores=5
+k6=grafana/k6:0.54.0
+mezcla=60% perfil, 2% perfil ajeno, 28% tablero, 10% corrección (90% lecturas / 10% escrituras)
+host=ip-172-31-19-144
+cpus=2
+memoria=3831 MB

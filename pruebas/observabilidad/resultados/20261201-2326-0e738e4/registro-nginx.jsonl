@@ -1,0 +1,1 @@
+{"fecha":"2026-12-02T04:26:22+00:00","request_id":"6c45a0bdcc0d919d695189300a1f8dd7","cliente":"172.24.0.1","metodo":"GET","uri":"/api/perfil/","estado":503,"bytes":135,"duracion_s":0.022,"replica":"172.24.0.5:8000","duracion_replica_s":"0.022","agente":"curl/8.7.1"}

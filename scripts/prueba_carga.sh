@@ -65,8 +65,8 @@ esperar_app() {
   echo "host=$(hostname)"
   echo "cpus=$(nproc)"
   echo "memoria=$(free -m | awk '/^Mem:/ {print $2 " MB"}')"
-  if curl -fsS -m 2 -o /dev/null http://169.254.169.254/ 2>/dev/null; then
-    tk=$(curl -fsS -m 2 -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' || true)
+  # IMDSv2: la raíz responde 401 sin token, así que se pide el token primero
+  if tk=$(curl -fsS -m 2 -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' 2>/dev/null); then
     echo "instancia=$(curl -fsS -m 2 -H "X-aws-ec2-metadata-token: $tk" http://169.254.169.254/latest/meta-data/instance-type || echo '?')"
     echo "region=$(curl -fsS -m 2 -H "X-aws-ec2-metadata-token: $tk" http://169.254.169.254/latest/meta-data/placement/region || echo '?')"
   fi

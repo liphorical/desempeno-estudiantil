@@ -1,0 +1,19 @@
+HTTP/1.1 200 OK
+Server: nginx
+Date: Wed, 02 Dec 2026 04:26:20 GMT
+Content-Type: application/json
+Content-Length: 241
+Connection: keep-alive
+Vary: Accept, Cookie
+Allow: OPTIONS, PATCH
+X-Frame-Options: DENY
+X-Request-ID: 4ed3b362b78f31fd3fad2c1a5df1a593
+X-Trace-ID: e9410cdabea5fbc3e5ad3ffad7f5930a
+X-Content-Type-Options: nosniff
+Referrer-Policy: same-origin
+Cross-Origin-Opener-Policy: same-origin
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: same-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+

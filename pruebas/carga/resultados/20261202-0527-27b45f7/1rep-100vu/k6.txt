@@ -1,0 +1,9 @@
+
+Operaciones: 11366 (37.7/s)
+p95 consultas: 1849.5 ms  (perfil 1843.7 ms, tablero 1864.7 ms)
+p95 correcciones: 1819.9 ms
+Errores: 0.00 %
+Fugas de datos: 0
+Correcciones exitosas: 1129
+Umbrales: fugas_de_datos OK · http_req_duration{grupo:consulta} FALLA · http_req_duration{operacion:correccion} FALLA · errores OK · http_req_duration{operacion:tablero} FALLA · http_req_duration{operacion:perfil} FALLA
+time="2026-12-02T05:38:02Z" level=error msg="thresholds on metrics 'http_req_duration{grupo:consulta}, http_req_duration{operacion:correccion}, http_req_duration{operacion:perfil}, http_req_duration{operacion:tablero}' have been crossed"

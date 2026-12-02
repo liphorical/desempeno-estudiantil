@@ -1,0 +1,23 @@
+Unable to find image 'grafana/k6:0.54.0' locally
+0.54.0: Pulling from grafana/k6
+4f4fb700ef54: Pulling fs layer
+2961e627175d: Pulling fs layer
+707af19e45d8: Pulling fs layer
+4f4fb700ef54: Download complete
+707af19e45d8: Download complete
+707af19e45d8: Pull complete
+220862cf6e3f: Download complete
+2961e627175d: Download complete
+4f4fb700ef54: Pull complete
+2961e627175d: Pull complete
+Digest: sha256:1f40432b1cbe7234e977f96c362c9bc550a2d2b583d014dd8669fe40d3e9e755
+Status: Downloaded newer image for grafana/k6:0.54.0
+
+Operaciones: 17667 (58.8/s)
+p95 consultas: 463.8 ms  (perfil 459.6 ms, tablero 473.8 ms)
+p95 correcciones: 438.7 ms
+Errores: 0.00 %
+Fugas de datos: 0
+Correcciones exitosas: 1745
+Umbrales: http_req_duration{grupo:consulta} FALLA · http_req_duration{operacion:perfil} FALLA · fugas_de_datos OK · http_req_duration{operacion:tablero} FALLA · errores OK · http_req_duration{operacion:correccion} OK
+time="2026-12-02T05:32:51Z" level=error msg="thresholds on metrics 'http_req_duration{grupo:consulta}, http_req_duration{operacion:perfil}, http_req_duration{operacion:tablero}' have been crossed"
