@@ -36,7 +36,13 @@ fi
 
 echo "Desplegando ${WEB_IMAGE}"
 docker compose pull web
+# La imagen corre sin root (uid 10001). Un volumen de estáticos creado por una versión anterior
+# pertenece a root: se ajusta el dueño una vez (idempotente) para que collectstatic pueda escribir.
+docker compose run --rm --no-deps -T -u 0 --entrypoint chown web -R 10001 /app/staticfiles
 docker compose up -d --no-build --remove-orphans
+# nginx.conf y la configuración de Prometheus se montan desde archivos que el despliegue acaba de
+# reemplazar: se recrean esos contenedores para que lean la versión nueva.
+docker compose up -d --no-build --force-recreate --no-deps nginx prometheus
 docker compose exec -T web python manage.py migrate --noinput
 
 if [ "$sesion_ghcr" = true ]; then docker logout ghcr.io >/dev/null; fi
