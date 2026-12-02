@@ -86,7 +86,7 @@ class ContratoPublicadoTests(ApiConDatosDePrueba):
             self.assertEqual(
                 cargar_contrato(), yaml.safe_load(generado.read_text(encoding='utf-8')),
                 'docs/openapi.yaml está desactualizado: ejecute '
-                '"python manage.py spectacular --file docs/openapi.yaml --validate --fail-on-warn"',
+                '"DJANGO_DEBUG=True python manage.py spectacular --file docs/openapi.yaml --validate --fail-on-warn"',
             )
 
     def test_el_contrato_declara_las_tres_operaciones(self):
