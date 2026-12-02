@@ -70,6 +70,19 @@ Valores esperados del tablero (último intento definitivo, ponderado por crédit
 | Programa 1 (Sistemas) | 3,0 / 1 / 2 | 4,2 / 1 / 2 |
 | Periodo 2024-1 | 2,0 / 1 / 1 | 3,5 / 2 / 2 |
 
+## Pruebas de la interfaz web — [`test_web.py`](../academics/tests/test_web.py)
+
+Recorren las páginas con sesión de Django, como lo hace el navegador.
+
+| Requisito | Caso | Esperado |
+|---|---|---|
+| Ingreso y redirección por rol | `test_sin_sesion_redirige_al_ingreso`, `test_formulario_de_ingreso`, `test_inicio_redirige_segun_rol`, `test_cerrar_sesion` | Sin sesión se redirige al ingreso; el estudiante va a su perfil y la coordinación al tablero |
+| Prueba de la ficha en la interfaz | `test_perfil_muestra_el_caso_de_la_ficha` | Programación aparece como fortaleza; Matemáticas con ruta nivel 1, la regla y las notas 2,0 (2 cr) y 3,5 (4 cr); constancia en Humanidades |
+| Acceso exclusivo (segunda cuenta) | `test_estudiante_no_abre_expediente_ajeno_ni_tablero`, `test_estudiante_no_puede_corregir` | 404 al pedir un expediente ajeno; 403 en el tablero y en la corrección |
+| Filtros por facultad y programa | `test_tablero_filtra_por_facultad_y_programa`, `test_tablero_ignora_filtros_invalidos` | Solo aparecen los estudiantes y las notas del grupo filtrado |
+| Corrección en la aplicación | `test_coordinacion_corrige_y_el_perfil_cambia`, `test_correccion_invalida` | Matemáticas pasa a 3,67 sin refuerzo; el historial muestra "antes 2,0"; repetir la corrección no duplica el registro |
+| Recomendación anterior | `test_perfil_en_fecha_anterior` | Con una fecha anterior a la corrección vuelve a 3,0; no se permite corregir sobre la vista histórica |
+
 ## Pruebas de contrato — [`test_contrato.py`](../academics/tests/test_contrato.py)
 
 Verifican los campos y tipos de cada respuesta de la API: perfil, tablero y corrección. También verifican los códigos de error: 401 sin credenciales, 403 por rol, 404 para un expediente ajeno o inexistente, y 400 para una fecha o un filtro inválidos. Si cambia el nombre o el tipo de un campo, la prueba falla antes de que el cambio rompa la interfaz.
@@ -79,6 +92,7 @@ Verifican los campos y tipos de cada respuesta de la API: perfil, tablero y corr
 | Versión | Informe | Resultado |
 |---|---|---|
 | `e3b8b5c` | [informe-e3b8b5c.txt](resultados/informe-e3b8b5c.txt) | 45 de 45 casos OK (PostgreSQL) |
+| `981c85d` | [informe-981c85d.txt](resultados/informe-981c85d.txt) | 57 de 57 casos OK (PostgreSQL), con la interfaz web |
 
 Para comprobar que las pruebas detectan errores, se introdujeron dos fallos a propósito:
 

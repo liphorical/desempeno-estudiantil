@@ -19,7 +19,7 @@ Sistema web para el seguimiento del desempeño académico de los estudiantes, c�
 Decisión documentada en [ADR-001](ADR/ADR-001.md):
 
 - **Cálculo dinámico** en cada consulta sobre PostgreSQL (con historial de calificaciones y versiones de reglas).
-- **Stack:** Django (Python) + PostgreSQL 15 + Chart.js + Nginx.
+- **Stack:** Django (Python) + PostgreSQL 15 + Chart.js 4.4.1 (incluido en `academics/static`, licencia MIT) + Nginx.
 - **Despliegue:** Docker Compose en una sola instancia EC2 (`t3.small` o `t3.medium`).
 - Atributos priorizados: consistencia inmediata, resiliencia, seguridad e idempotencia.
 
@@ -113,11 +113,22 @@ Los datos cubren dos periodos (2024-1 y 2024-2), dos facultades y tres programas
 
 ### 6. Verificar que funciona
 
-Abre en el navegador:
+Abre en el navegador `http://<IP-PUBLICA-DE-LA-EC2>/` (en local, `http://localhost/`) e ingresa con un usuario demo y la contraseña de `DEMO_PASSWORD`:
 
-```
-http://<IP-PUBLICA-DE-LA-EC2>/admin/
-```
+| Página | Usuario | Qué muestra |
+|---|---|---|
+| `/perfil/` | `estudiante1`, `estudiante2`, `estudiante3` | Fortalezas, áreas con refuerzo, gráfico por área frente a los umbrales, rutas de fortalecimiento con la regla y las notas que las sustentan, desempeño por periodo, historial y consulta del perfil en una fecha pasada |
+| `/tablero/` | `coordinacion` | Filtros por facultad, programa, cohorte y periodo; promedio por área con estudiantes y calificaciones que lo sustentan; lista de estudiantes con enlace a su perfil |
+| `/perfil/?estudiante=<id>` | `coordinacion` | Perfil de un estudiante, con formulario para corregir notas (queda auditado en el historial) |
+| `/admin/` | `coordinacion` | Administración de Django para cargar o editar datos |
+
+**Recorrido de la prueba de la ficha:**
+
+1. Ingresar como `estudiante1`. El perfil destaca Programación (4,20) y muestra la ruta de Matemáticas (3,00, nivel 1) con la regla y las dos notas que la sustentan.
+2. Abrir `/perfil/?estudiante=2` con la misma cuenta. Debe responder "No encontrado" (acceso exclusivo al expediente propio).
+3. Ingresar como `coordinacion` y aplicar en el tablero los filtros de facultad y programa.
+4. Desde "Ver perfil" de Ana, corregir Álgebra Lineal a 4,0. Matemáticas pasa a 3,67 y ya no requiere refuerzo.
+5. En "Ver el perfil al final del día", elegir una fecha anterior a la corrección. Se recupera la recomendación anterior (3,00, nivel 1).
 
 Endpoints principales de la API (requieren autenticación; sin credenciales responden 401):
 
@@ -206,7 +217,7 @@ Plan, datos de entrada y resultados esperados: [pruebas/PLAN_DE_PRUEBAS.md](prue
 DB_ENGINE=sqlite python manage.py test academics
 ```
 
-Incluye 45 casos: unitarios (reglas de promedio y umbral), de integración (caso de la ficha, corrección de nota, permisos y filtros del tablero) y de contrato (forma de las respuestas y códigos de error).
+Incluye 57 casos: unitarios (reglas de promedio y umbral), de integración (caso de la ficha, corrección de nota, permisos y filtros del tablero), de la interfaz web y de contrato (forma de las respuestas y códigos de error).
 
 ---
 
@@ -229,7 +240,7 @@ Las pruebas se realizan sobre la misma instancia EC2 con 1 y 2 réplicas de Djan
 - [x] Migraciones de la base de datos
 - [x] Tablero con filtros (facultad, programa, cohorte, periodo) y consulta del perfil por fecha
 - [x] Pruebas unitarias, de integración y de contrato
-- [ ] Interfaz web (plantillas Django + Chart.js)
+- [x] Interfaz web (plantillas Django + Chart.js)
 - [ ] Contrato OpenAPI publicado
 - [ ] CI (pruebas, análisis, imagen y despliegue)
 - [ ] Pruebas de carga en EC2
