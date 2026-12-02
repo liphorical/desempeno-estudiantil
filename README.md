@@ -157,11 +157,15 @@ docker compose logs -f
 
 ## Estructura de servicios (docker-compose)
 
-| Servicio     | Descripción                              | Puerto interno |
-|--------------|------------------------------------------|----------------|
-| `nginx`      | Proxy inverso y balanceador              | 80             |
-| `web`        | Aplicación Django (puede escalarse)     | 8000           |
-| `db`         | PostgreSQL 15                            | 5432           |
+| Servicio | Descripción | Puerto | Memoria aprox. |
+|---|---|---|---|
+| `nginx` | Proxy inverso y balanceador; registro JSON con `request_id` | 80 (público) | 10 MB |
+| `web` | Aplicación Django con Gunicorn, 3 workers (puede escalarse) | 8000 (interno) | 250 MB por réplica |
+| `db` | PostgreSQL 15 con volumen persistente | 5432 (interno) | 50–100 MB |
+| `prometheus` | Métricas y alertas del SLO | 9090 (solo `127.0.0.1`) | 100 MB |
+| `jaeger` | Trazas (en memoria) | 16686 (solo `127.0.0.1`) | 100 MB |
+
+En total, unos 600 MB con una réplica: cabe en una `t3.small` (2 GB), aunque para la prueba de carga se recomienda una `t3.medium`.
 
 Para escalar a 2 réplicas de Django (como se documenta en el ADR):
 
@@ -218,7 +222,7 @@ El workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) tiene cuatro jo
 | `analisis` | Push a `main` y pull requests | `ruff` (estilo, errores probables y reglas de seguridad) y `pip-audit` (vulnerabilidades conocidas en dependencias) |
 | `pruebas` | Push a `main` y pull requests | `manage.py check`, migraciones al día, contrato OpenAPI al día y las pruebas contra PostgreSQL 15. El informe queda como artefacto `informe-pruebas` |
 | `imagen` | Después de los dos anteriores | Construye la imagen y comprueba que no contiene el `.env`. Desde `main` la publica en `ghcr.io/<dueño>/desempeno-estudiantil:<commit>` y `:latest` |
-| `despliegue` | Manual (*Actions › CI › Run workflow*, marcando **desplegar**) | Copia por SSH `docker-compose.yml`, `nginx/` y `scripts/desplegar.sh` a la EC2 y despliega la imagen de ese commit |
+| `despliegue` | Manual (*Actions › CI › Run workflow*, marcando **desplegar**) | Copia por SSH `docker-compose.yml`, `nginx/`, `observabilidad/` y los scripts a la EC2, y despliega la imagen de ese commit |
 
 El despliegue es manual porque la IP pública de la EC2 cambia en cada sesión de AWS Academy. Se indica en el campo **host** al lanzar el workflow.
 
@@ -256,6 +260,29 @@ ruff check .
 pip-audit -r requirements.txt
 ./scripts/ejecutar_pruebas.sh
 ```
+
+---
+
+## Observabilidad (RA8)
+
+- **Meta de servicio:** el 99 % de las consultas (perfil y tablero) deben responderse sin error 5xx y en 300 ms o menos, en ventanas de 5 minutos. Las reglas y alertas están en [observabilidad/prometheus/reglas.yml](observabilidad/prometheus/reglas.yml).
+- **Registros:** JSON en `docker compose logs web` y `docker compose logs nginx`, con el mismo `request_id`. La respuesta lo devuelve en `X-Request-ID`, y la página de error 503 lo muestra al usuario.
+- **Métricas:** Prometheus en `http://localhost:9090`, por túnel SSH.
+- **Trazas:** Jaeger en `http://localhost:16686`, por túnel SSH. La cabecera `X-Trace-ID` identifica la traza de cada respuesta.
+- **Salud:** `GET /salud/` comprueba la base de datos; la usan Docker, el despliegue y Prometheus.
+
+```bash
+# Túnel desde el equipo del grupo para abrir Prometheus y Jaeger
+ssh -i labsuser.pem -L 9090:127.0.0.1:9090 -L 16686:127.0.0.1:16686 ubuntu@<IP-EC2>
+
+# Seguir una solicitud a partir de su request_id
+docker compose logs nginx web | grep <request_id>
+
+# Fallo controlado: detiene PostgreSQL, sigue una solicitud y verifica la recuperación (≈ 4 min)
+./scripts/fallo_controlado.sh
+```
+
+La evidencia queda en `pruebas/observabilidad/resultados/<fecha>-<commit>/resumen.md`. La [validación local](pruebas/observabilidad/resultados/validacion-local/resumen.md) pasó 20 de 20 comprobaciones. La decisión de usar Prometheus y Jaeger en lugar de CloudWatch, y el detalle del fallo controlado, están en la sección 8 del [ADR](ADR/ADR-001.md).
 
 ---
 
@@ -328,7 +355,9 @@ Los resultados quedan en `pruebas/carga/resultados/<fecha>-<commit>/`. Ahí est�
 - [x] Contrato OpenAPI publicado (`docs/openapi.yaml`, `/api/docs/`)
 - [x] CI (pruebas, análisis, imagen y despliegue)
 - [x] Script de la prueba de escalamiento (k6) validado localmente
+- [x] Observabilidad: registros, métricas, trazas, SLO y fallo controlado validado localmente
 - [ ] Ejecución oficial de la prueba de escalamiento en EC2 y conclusión en el ADR
+- [ ] Ejecución del fallo controlado en EC2 (evidencia para la sustentación)
 
 ---
 
