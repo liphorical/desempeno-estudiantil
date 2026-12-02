@@ -42,7 +42,7 @@ docker compose exec -T web python manage.py migrate --noinput
 if [ "$sesion_ghcr" = true ]; then docker logout ghcr.io >/dev/null; fi
 
 for _ in $(seq 1 30); do
-  if curl -fsS -o /dev/null "${APP_URL}/cuentas/ingresar/"; then
+  if curl -fsS -o /dev/null "${APP_URL}/salud/"; then
     echo "Despliegue correcto: ${WEB_IMAGE} responde en ${APP_URL}"
     exit 0
   fi

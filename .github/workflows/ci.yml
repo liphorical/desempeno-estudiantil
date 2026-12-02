@@ -187,10 +187,11 @@ jobs:
           ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null
       - name: Copiar archivos de despliegue
         run: |
-          ssh -i ~/.ssh/ec2 "$EC2_USER@$EC2_HOST" "mkdir -p $DIRECTORIO/nginx $DIRECTORIO/scripts"
+          ssh -i ~/.ssh/ec2 "$EC2_USER@$EC2_HOST" "mkdir -p $DIRECTORIO/nginx $DIRECTORIO/scripts $DIRECTORIO/observabilidad"
           scp -i ~/.ssh/ec2 docker-compose.yml .env.example "$EC2_USER@$EC2_HOST:$DIRECTORIO/"
           scp -i ~/.ssh/ec2 nginx/nginx.conf "$EC2_USER@$EC2_HOST:$DIRECTORIO/nginx/"
-          scp -i ~/.ssh/ec2 scripts/desplegar.sh "$EC2_USER@$EC2_HOST:$DIRECTORIO/scripts/"
+          scp -i ~/.ssh/ec2 scripts/desplegar.sh scripts/fallo_controlado.sh "$EC2_USER@$EC2_HOST:$DIRECTORIO/scripts/"
+          scp -i ~/.ssh/ec2 -r observabilidad/prometheus "$EC2_USER@$EC2_HOST:$DIRECTORIO/observabilidad/"
       - name: Desplegar
         env:
           WEB_IMAGE: ${{ needs.imagen.outputs.imagen }}

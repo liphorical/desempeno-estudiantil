@@ -115,7 +115,7 @@ for replicas in $REPLICAS; do
     # Solicitudes atendidas por cada réplica (registro de acceso de Gunicorn)
     for c in $(dc ps -q web); do
       nombre=$(docker inspect -f '{{.Name}}' "$c" | tr -d /)
-      echo "${nombre},$(docker logs --since "$inicio" "$c" 2>&1 | grep -c '"\(GET\|POST\|PATCH\) /' || true)"
+      echo "${nombre},$(docker logs --since "$inicio" "$c" 2>&1 | grep -c '"mensaje": "solicitud"' || true)"
     done > "$ejecucion/replicas.csv"
     cat "$ejecucion/replicas.csv"
 
