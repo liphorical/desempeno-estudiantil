@@ -77,6 +77,7 @@ POSTGRES_PASSWORD=cambia_esta_password_segura
 DJANGO_SECRET_KEY=cambia-esta-clave-secreta-larga-y-aleatoria
 DJANGO_DEBUG=False
 DJANGO_ALLOWED_HOSTS=*
+DEMO_PASSWORD=cambia_esta_password_demo
 ```
 
 > **Importante:** nunca subas el archivo `.env` al repositorio. Ya está en `.gitignore`.
@@ -96,12 +97,19 @@ Esto inicia:
 
 ```bash
 docker compose exec web python manage.py migrate
-docker compose exec web python manage.py loaddata datos_prueba
-docker compose exec web python manage.py createsuperuser
+docker compose exec web python manage.py cargar_datos_prueba
 ```
 
-> **Nota:** el fixture `datos_prueba` incluye un usuario `admin` (staff) y un estudiante `estudiante1`.  
-> Después de cargar, cambia las contraseñas desde el admin o con `changepassword`.
+`cargar_datos_prueba` carga el fixture `datos_prueba` y asigna a los usuarios de demostración la contraseña definida en `DEMO_PASSWORD` (las contraseñas no se guardan en el repositorio). Se puede ejecutar de nuevo: vuelve a dejar los datos en su estado inicial.
+
+| Usuario | Rol | Programa / facultad | Cohorte | Qué cubre |
+|---|---|---|---|---|
+| `coordinacion` | Coordinación (staff, acceso a `/admin/`) | — | — | Tablero y correcciones |
+| `estudiante1` (Ana) | Estudiante | Ing. de Sistemas / Ingeniería | 2024-1 | Caso de la ficha: Matemáticas 3,0 (2,0 × 2 cr + 3,5 × 4 cr) con ruta; Programación 4,2 como fortaleza; una nota pendiente |
+| `estudiante2` (Bruno) | Estudiante | Lic. en Matemáticas / Ciencias y Educación | 2024-1 | Repetición (cuenta el último intento) y retiro |
+| `estudiante3` (Camila) | Estudiante | Ing. Industrial / Ingeniería | 2024-2 | Otra cohorte; ruta de nivel 2 |
+
+Los datos cubren dos periodos (2024-1 y 2024-2), dos facultades y tres programas. El umbral de refuerzo es 3,2.
 
 ### 6. Verificar que funciona
 
@@ -191,7 +199,8 @@ Las pruebas se realizan sobre la misma instancia EC2 con 1 y 2 réplicas de Djan
 - [x] Estructura inicial Django (config + app academics con modelos)
 - [x] Lógica de cálculo de promedios y rutas de fortalecimiento
 - [x] Endpoints completos (perfil, correcciones, tablero)
-- [x] Datos de prueba y fixtures
+- [x] Datos de prueba y fixtures (caso de la ficha, dos facultades y dos periodos)
+- [x] Migraciones de la base de datos
 - [ ] Pruebas de carga en EC2
 
 ---
