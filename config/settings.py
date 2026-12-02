@@ -58,6 +58,11 @@ DATABASES = {
         'PASSWORD': os.environ.get('POSTGRES_PASSWORD', 'password'),
         'HOST': os.environ.get('DB_HOST', 'db'),
         'PORT': os.environ.get('DB_PORT', '5432'),
+        # Reutiliza la conexión entre solicitudes. Con 0 (valor por defecto de Django) cada
+        # solicitud abría una conexión nueva: ~10 ms de autenticación SCRAM y un proceso
+        # nuevo en PostgreSQL, más que el cálculo del perfil (~4 ms). Ver prueba de carga.
+        'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '60')),
+        'CONN_HEALTH_CHECKS': True,
     }
 }
 
