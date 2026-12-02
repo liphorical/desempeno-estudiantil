@@ -18,4 +18,5 @@ EXPOSE 8000
 
 # collectstatic al arrancar: el volumen static_volume solo se llena desde la
 # imagen la primera vez, así que hacerlo en el build dejaría archivos viejos.
-CMD ["sh", "-c", "python manage.py collectstatic --noinput && exec gunicorn --bind 0.0.0.0:8000 --workers 3 config.wsgi:application"]
+# Workers, puerto y registro de acceso en gunicorn.conf.py (GUNICORN_WORKERS en .env).
+CMD ["sh", "-c", "python manage.py collectstatic --noinput && exec gunicorn config.wsgi:application"]
