@@ -32,7 +32,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PYTHON_VERSION: "3.12"
+  PYTHON_VERSION: "3.13"
+  SYFT_VERSION: v1.18.1
+  GRYPE_VERSION: v0.86.1
 
 jobs:
   analisis:
@@ -155,6 +157,28 @@ jobs:
             echo "::error::La imagen contiene el .env o su contenido"; exit 1
           fi
           echo "La imagen no contiene .env"
+      - name: Inventario de componentes (SBOM CycloneDX con Syft)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock anchore/syft:${SYFT_VERSION} \
+            docker:prueba-imagen -o cyclonedx-json -q > sbom-imagen.cdx.json
+          python3 -c "import json; c=json.load(open('sbom-imagen.cdx.json'))['components']; print(len(c), 'componentes')"
+      - name: Vulnerabilidades de la imagen (Grype)
+        # Falla si hay vulnerabilidades críticas o altas que ya tienen corrección publicada.
+        # Las que no tienen corrección se reportan en el artefacto para revisarlas (docs/seguridad.md).
+        run: |
+          docker run --rm -v "$PWD:/sbom:ro" anchore/grype:${GRYPE_VERSION} sbom:/sbom/sbom-imagen.cdx.json \
+            -o table > vulnerabilidades.txt || true
+          cat vulnerabilidades.txt
+          docker run --rm -v "$PWD:/sbom:ro" anchore/grype:${GRYPE_VERSION} sbom:/sbom/sbom-imagen.cdx.json \
+            --only-fixed --fail-on high -q -o table
+      - name: Guardar SBOM y reporte de vulnerabilidades
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-y-vulnerabilidades
+          path: |
+            sbom-imagen.cdx.json
+            vulnerabilidades.txt
 
   despliegue:
     name: Despliegue en EC2 (AWS Academy)
