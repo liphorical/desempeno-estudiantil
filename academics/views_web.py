@@ -87,8 +87,9 @@ def corregir(request, pk):
     except NotaSinCambios:
         messages.warning(request, f'{calificacion.asignatura.nombre} ya tiene esa nota; no se registró ningún cambio.')
     else:
-        messages.success(request, f'Nota de {calificacion.asignatura.nombre} corregida a '
-                                  f'{str(form.cleaned_data["nota"]).replace(".", ",")}. El perfil ya refleja el cambio.')
+        nota = str(form.cleaned_data['nota']).replace('.', ',')
+        messages.success(request, f'Nota de {calificacion.asignatura.nombre} corregida a {nota}. '
+                                  f'El perfil ya refleja el cambio.')
     return redirect(destino)
 
 

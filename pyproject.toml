@@ -1,0 +1,13 @@
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["academics/migrations"]
+
+[tool.ruff.lint]
+# E/W: estilo · F: errores (imports sin usar, nombres indefinidos) · I: orden de imports
+# B: errores probables · S: seguridad (bandit) · DJ: buenas prácticas de Django · UP: sintaxis moderna
+select = ["E", "W", "F", "I", "B", "S", "DJ", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# En pruebas: assert y contraseñas de prueba son esperados.
+"academics/tests/*" = ["S101", "S105", "S106"]

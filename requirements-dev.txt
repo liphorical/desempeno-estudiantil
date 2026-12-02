@@ -1,0 +1,4 @@
+# Herramientas de desarrollo y CI (no van en la imagen de producción)
+-r requirements.txt
+ruff==0.8.6
+pip-audit>=2.7

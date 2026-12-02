@@ -1,6 +1,6 @@
 """Pruebas de la interfaz web (plantillas Django): mismo caso de la ficha y permisos."""
-from django.test import TestCase, override_settings
 from django.core.management import call_command
+from django.test import TestCase, override_settings
 
 from academics.models import Calificacion, HistorialCalificacion
 
@@ -82,7 +82,8 @@ class InterfazWebTests(TestCase):
 
     def test_coordinacion_corrige_y_el_perfil_cambia(self):
         self.ingresar('coordinacion')
-        r = self.client.post('/calificaciones/1/corregir/', {'nota': '4.0', 'motivo': 'Error de digitación'}, follow=True)
+        r = self.client.post('/calificaciones/1/corregir/', {'nota': '4.0', 'motivo': 'Error de digitación'},
+                             follow=True)
         self.assertContains(r, 'corregida a 4,0')
         self.assertContains(r, 'antes 2,0')
         self.assertEqual(HistorialCalificacion.objects.filter(calificacion_id=1).count(), 1)

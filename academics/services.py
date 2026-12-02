@@ -73,7 +73,8 @@ def evaluar_area(promedio, regla):
                        f"{_umbral(regla.umbral_refuerzo)} y no es menor que {_umbral(regla.umbral_nivel2)}; "
                        f"se recomienda tutoría y taller.")
     elif es_fortaleza:
-        explicacion = f"RN-07: el promedio {p} es mayor o igual que {_umbral(regla.umbral_fortaleza)}; el área es fortaleza."
+        explicacion = (f"RN-07: el promedio {p} es mayor o igual que {_umbral(regla.umbral_fortaleza)}; "
+                       f"el área es fortaleza.")
     else:
         explicacion = (f"El promedio {p} está entre el umbral de refuerzo {_umbral(regla.umbral_refuerzo)} "
                        f"y el de fortaleza {_umbral(regla.umbral_fortaleza)}; no requiere refuerzo.")

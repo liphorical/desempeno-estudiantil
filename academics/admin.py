@@ -1,7 +1,15 @@
 from django.contrib import admin
+
 from .models import (
-    Facultad, Programa, Estudiante, Area, Asignatura,
-    Periodo, Calificacion, HistorialCalificacion, VersionRegla
+    Area,
+    Asignatura,
+    Calificacion,
+    Estudiante,
+    Facultad,
+    HistorialCalificacion,
+    Periodo,
+    Programa,
+    VersionRegla,
 )
 
 admin.site.register(Facultad)

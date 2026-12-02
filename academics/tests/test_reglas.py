@@ -8,7 +8,11 @@ from types import SimpleNamespace
 from django.test import SimpleTestCase
 
 from academics.services import (
-    MENSAJE_SIN_NOTAS, Registro, evaluar_area, formatear, promedio_ponderado,
+    MENSAJE_SIN_NOTAS,
+    Registro,
+    evaluar_area,
+    formatear,
+    promedio_ponderado,
     ultimos_intentos_definitivos,
 )
 
